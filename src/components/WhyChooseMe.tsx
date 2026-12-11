@@ -16,7 +16,7 @@ export default function WhyChooseMe() {
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
+            viewport={{ once: false, amount: 0.08 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5"
           >
@@ -40,7 +40,7 @@ export default function WhyChooseMe() {
                 key={pillar.index}
                 initial={{ opacity: 0, scale: 0.94 }}
                 whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, amount: 0.12 }}
+                viewport={{ once: false, amount: 0.08 }}
                 transition={{ duration: 0.38, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ scale: 1.01, x: 6 }}
                 className="group flex flex-col gap-3 py-6 transition-colors duration-150 sm:flex-row sm:items-start sm:gap-6"

@@ -305,7 +305,7 @@ export default function Reviews() {
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 12 }}
           whileInView={{ opacity: 1, scale: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: false, amount: 0.08 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end"
         >
@@ -361,7 +361,7 @@ export default function Reviews() {
           <motion.div
             initial={{ opacity: 0, scale: 0.93 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.12 }}
+            viewport={{ once: false, amount: 0.08 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5"
           >
@@ -693,7 +693,7 @@ export default function Reviews() {
               <motion.div
                 initial={{ opacity: 0, scale: 0.94 }}
                 whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, amount: 0.15 }}
+                viewport={{ once: false, amount: 0.08 }}
                 transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#101115] p-8 text-center"
               >

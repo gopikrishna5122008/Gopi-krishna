@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, useScroll, useSpring } from 'motion/react';
+import { motion, useScroll } from 'motion/react';
 import { Menu, MessageCircle, X } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import PWAInstallButton from './PWAInstallButton';
@@ -18,16 +18,11 @@ export default function Navbar() {
   const [logoError, setLogoError] = useState(false);
 
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 30,
-    restDelta: 0.001,
-  });
 
   const showCustomLogo = Boolean(siteConfig.logoUrl) && !logoError;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070709]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070709]/95">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
@@ -100,7 +95,7 @@ export default function Navbar() {
 
       {/* Scroll Timeline Playhead Bar */}
       <motion.div
-        style={{ scaleX, transformOrigin: '0% 50%' }}
+        style={{ scaleX: scrollYProgress, transformOrigin: '0% 50%' }}
         className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-gradient-to-r from-amber-400 via-amber-300 to-purple-400"
         aria-hidden="true"
       />

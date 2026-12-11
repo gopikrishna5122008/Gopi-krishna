@@ -20,7 +20,7 @@ export default function About() {
           <motion.div
             initial={{ opacity: 0, scale: 0.92 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.12 }}
+            viewport={{ once: false, amount: 0.08 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5"
           >
@@ -87,7 +87,7 @@ export default function About() {
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.12 }}
+            viewport={{ once: false, amount: 0.08 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7"
           >
@@ -140,7 +140,7 @@ export default function About() {
                     key={skill}
                     initial={{ opacity: 0, scale: 0.92 }}
                     whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true, amount: 0.15 }}
+                    viewport={{ once: false, amount: 0.08 }}
                     transition={{
                       duration: 0.32,
                       delay: idx * 0.05,

@@ -27,26 +27,22 @@ export default function Hero() {
         {/* Split-Screen Hero */}
         <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left Typographic Column */}
-          <div className="flex flex-col justify-center lg:col-span-7">
-            <motion.p
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="text-xs font-medium tracking-wide text-amber-400 sm:text-sm"
-            >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: false, amount: 0.08 }}
+            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col justify-center lg:col-span-7"
+          >
+            <p className="text-xs font-medium tracking-wide text-amber-400 sm:text-sm">
               {siteConfig.profession}
               <span className="mx-2 text-zinc-600" aria-hidden="true">
                 ·
               </span>
               <span className="text-zinc-400">{siteConfig.location}</span>
-            </motion.p>
+            </p>
 
-            <motion.h1
-              initial={{ opacity: 0, scale: 0.94, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.48, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-4 max-w-2xl text-balance font-display text-[clamp(2.25rem,4.3vw,3.75rem)] font-bold leading-[1.08] tracking-tight text-white"
-            >
+            <h1 className="mt-4 max-w-2xl text-balance font-display text-[clamp(2.25rem,4.3vw,3.75rem)] font-bold leading-[1.08] tracking-tight text-white">
               {siteConfig.name}
               <span className="mt-1.5 block min-h-[2.3em] text-amber-400/95 sm:min-h-[1.2em]">
                 <TypewriterText
@@ -63,35 +59,20 @@ export default function Hero() {
                   loop
                 />
               </span>
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-5 max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg"
-            >
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg">
               {siteConfig.tagline}
-            </motion.p>
+            </p>
 
-            <motion.p
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400"
-            >
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
               Specializing in Instagram Reels, YouTube Shorts, social media content, and brand
               promotional edits with clean pacing, sharp sound design, and transparent student-friendly
               pricing.
-            </motion.p>
+            </p>
 
             {/* Primary & Secondary Actions */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-8 flex flex-wrap items-center gap-4"
-            >
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               <motion.a
                 whileHover={{ scale: 1.03, y: -1 }}
                 whileTap={{ scale: 0.97 }}
@@ -117,14 +98,15 @@ export default function Hero() {
               </motion.a>
 
               <PWAInstallButton variant="hero" />
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
 
-          {/* Right Studio Visual Column with Zoom-In Entrance */}
+          {/* Right Studio Visual Column with Scroll-Up / Scroll-Down Zoom */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, scale: 0.93 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: false, amount: 0.08 }}
+            transition={{ duration: 0.45, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5"
           >
             <div className="group relative h-72 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101115] sm:h-96 lg:h-full lg:min-h-[420px]">
@@ -146,10 +128,8 @@ export default function Hero() {
                 </div>
               )}
 
-              {/* Subtle breathing ambient cinema glow */}
-              <motion.div
-                animate={{ opacity: [0.25, 0.45, 0.25] }}
-                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+              {/* Subtle static studio ambient glow */}
+              <div
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(245,158,11,0.14),transparent_55%)]"
                 aria-hidden="true"
               />
@@ -169,7 +149,7 @@ export default function Hero() {
                 </div>
                 <a
                   href="#contact"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-black/50 text-white backdrop-blur-sm transition-all duration-150 hover:scale-110 hover:border-amber-400/60 hover:text-amber-300"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-black/70 text-white transition-transform duration-150 hover:scale-110 hover:border-amber-400/60 hover:text-amber-300"
                   aria-label="Jump to contact form"
                 >
                   <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
@@ -184,9 +164,10 @@ export default function Hero() {
           {studioFacts.map((fact, idx) => (
             <motion.div
               key={fact.label}
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, delay: 0.26 + idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, scale: 0.93 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: false, amount: 0.08 }}
+              transition={{ duration: 0.36, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
               className="group bg-[#0D0E12] p-5 transition-colors duration-200 hover:bg-[#13151B] sm:p-6"
             >
               <p className="text-xs font-medium text-zinc-400 transition-colors group-hover:text-amber-400">

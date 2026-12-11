@@ -94,7 +94,11 @@ function CollageVideoTile({
   onDeactivate,
   onOpenModal,
 }: CollageVideoTileProps) {
+  const tileRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lastUiSyncRef = useRef<number>(0);
+
+  const [isNearViewport, setIsNearViewport] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -103,6 +107,25 @@ function CollageVideoTile({
 
   const sampleHref = item.externalUrl?.trim() || item.videoUrl;
   const linkText = item.linkLabel || (item.externalUrl ? 'Watch reel link' : 'Direct video link');
+
+  // Lazy-load video metadata only when scrolled near viewport (prevents Android 12 decoder overload)
+  useEffect(() => {
+    const el = tileRef.current;
+    if (!el || isNearViewport) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
 
   // Stop & reset to preview frame whenever another collage video becomes active
   useEffect(() => {
@@ -131,6 +154,10 @@ function CollageVideoTile({
   };
 
   const handleMouseEnter = () => {
+    // Only run silent hover preview on real hover devices (skip on Android/iOS touch taps)
+    if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) {
+      return;
+    }
     setIsHovering(true);
     if (isActive) return;
     const vid = videoRef.current;
@@ -144,6 +171,7 @@ function CollageVideoTile({
   };
 
   const handleMouseLeave = () => {
+    if (!isHovering) return;
     setIsHovering(false);
     if (isActive) return;
     const vid = videoRef.current;
@@ -155,6 +183,7 @@ function CollageVideoTile({
   };
 
   const handleActivateWithSound = () => {
+    setIsNearViewport(true);
     const vid = videoRef.current;
     onActivate(item.id);
     if (vid) {
@@ -221,14 +250,15 @@ function CollageVideoTile({
 
   return (
     <motion.article
-      layout
-      initial={{ opacity: 0, scale: 0.94 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.16 } }}
-      transition={{ duration: 0.32, delay: Math.min(index * 0.03, 0.2), ease: [0.16, 1, 0.3, 1] }}
+      ref={tileRef}
+      initial={{ opacity: 0, scale: 0.94, y: 10 }}
+      whileInView={{ opacity: 1, scale: 1, y: 0 }}
+      viewport={{ once: false, amount: 0.08 }}
+      exit={{ opacity: 0, transition: { duration: 0.15 } }}
+      transition={{ duration: 0.32, delay: Math.min(index * 0.03, 0.15), ease: [0.16, 1, 0.3, 1] }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group overflow-hidden rounded-xl border bg-[#0E1015] transition-all duration-200 ${
+      className={`group overflow-hidden rounded-xl border bg-[#0E1015] transition-colors duration-200 ${
         isActive
           ? 'border-amber-400/80 shadow-[0_0_24px_-6px_rgba(245,158,11,0.35)]'
           : 'border-white/10 hover:border-amber-400/50'
@@ -242,14 +272,16 @@ function CollageVideoTile({
           muted={!isActive || isMuted}
           loop
           playsInline
-          preload="metadata"
+          preload={isNearViewport || isActive ? 'metadata' : 'none'}
           onLoadedMetadata={handleLoadedMetadata}
           onTimeUpdate={() => {
             const vid = videoRef.current;
-            if (vid && isActive) {
-              setCurrentTime(vid.currentTime);
-              if (vid.duration && !duration) setDuration(vid.duration);
-            }
+            if (!vid || !isActive) return;
+            const now = performance.now();
+            if (now - lastUiSyncRef.current < 200) return;
+            lastUiSyncRef.current = now;
+            setCurrentTime(vid.currentTime);
+            if (vid.duration && !duration) setDuration(vid.duration);
           }}
           onPlay={() => {
             if (isActive) setIsPlaying(true);
@@ -258,8 +290,8 @@ function CollageVideoTile({
             if (isActive) setIsPlaying(false);
           }}
           aria-label={`${item.title} sample video`}
-          className={`h-full w-full object-cover transition-transform duration-500 ease-out ${
-            isActive ? 'scale-100' : 'group-hover:scale-[1.04]'
+          className={`h-full w-full object-cover transition-transform duration-300 ease-out ${
+            isActive ? 'scale-100' : 'group-hover:scale-[1.03]'
           }`}
         />
 
@@ -286,7 +318,7 @@ function CollageVideoTile({
                 isHovering ? 'opacity-90' : 'opacity-100'
               }`}
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/65 text-white backdrop-blur-sm transition-transform duration-150 group-hover:scale-110 group-hover:border-amber-400 group-hover:bg-amber-500 group-hover:text-zinc-950">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-transform duration-150 group-hover:scale-110 group-hover:border-amber-400 group-hover:bg-amber-500 group-hover:text-zinc-950">
                 <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
               </span>
             </div>
@@ -309,7 +341,7 @@ function CollageVideoTile({
             className="absolute inset-0 z-10 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
           >
             {!isPlaying && (
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-400/60 bg-black/75 text-amber-400 backdrop-blur-sm">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-400/60 bg-black/80 text-amber-400">
                 <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
               </span>
             )}
@@ -322,7 +354,7 @@ function CollageVideoTile({
           onClick={handleExpand}
           aria-label={`Expand ${item.title}`}
           title="Expand & view breakdown"
-          className="absolute top-2 right-2 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-sm transition-colors duration-150 hover:border-amber-400/60 hover:bg-black/85 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="absolute top-2 right-2 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-zinc-200 transition-colors duration-150 hover:border-amber-400/60 hover:bg-black/90 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -415,7 +447,6 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
 
   const columnCount = useCompactCollageColumns(filteredItems.length);
 
-  // Distribute items into balanced compact masonry columns
   const collageColumns = useMemo(() => {
     const cols: Array<{
       items: Array<{ item: PortfolioItem; index: number; aspectClass: string }>;
@@ -442,7 +473,6 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
     setActiveVideoId(null);
   };
 
-  // Keep each collage tile compact (~200-230px wide) whether there are 3 videos now or 20+ later
   const collageWrapperClass =
     columnCount === 1
       ? 'mx-auto max-w-[240px]'
@@ -466,8 +496,8 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 12 }}
           whileInView={{ opacity: 1, scale: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: false, amount: 0.08 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
         >
           <div>
@@ -506,18 +536,12 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
                   aria-selected={isSelected}
                   onClick={() => handleCategoryChange(category)}
                   className={`relative min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                    isSelected ? 'font-semibold text-zinc-950' : 'text-zinc-400 hover:text-white'
+                    isSelected
+                      ? 'bg-amber-500 font-semibold text-zinc-950'
+                      : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="portfolioActivePill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-amber-500"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10">{category}</span>
+                  {category}
                 </button>
               );
             })}
@@ -539,7 +563,7 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
                       : 'grid-cols-5'
             }`}
           >
-            <AnimatePresence mode="popLayout">
+            <AnimatePresence mode="sync">
               {collageColumns.map((col, colIndex) => {
                 const staggerClass =
                   columnCount >= 3 && colIndex % 2 === 1 ? 'sm:pt-4' : '';

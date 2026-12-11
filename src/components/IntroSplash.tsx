@@ -47,7 +47,7 @@ export default function IntroSplash({ isOpen, onComplete }: IntroSplashProps) {
 
     const timer = window.setTimeout(() => {
       onComplete();
-    }, 3900);
+    }, 2600);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -102,11 +102,8 @@ export default function IntroSplash({ isOpen, onComplete }: IntroSplashProps) {
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
               className="relative flex items-center justify-center"
             >
-              {/* Soft expanding ring */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: [0.25, 0.6, 0.25], scale: [0.97, 1.04, 0.97] }}
-                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+              {/* Soft outer ring */}
+              <div
                 className="pointer-events-none absolute -inset-3 rounded-full border border-purple-400/35"
                 aria-hidden="true"
               />
@@ -167,7 +164,7 @@ export default function IntroSplash({ isOpen, onComplete }: IntroSplashProps) {
               <motion.div
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
-                transition={{ duration: 3.6, ease: 'linear' }}
+                transition={{ duration: 2.4, ease: 'linear' }}
                 style={{ transformOrigin: 'left' }}
                 className="h-full w-full bg-gradient-to-r from-purple-400 via-amber-400 to-amber-300"
               />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 
 interface TypewriterTextProps {
   phrases: string[];
@@ -29,6 +29,7 @@ export default function TypewriterText({
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLSpanElement | null>(null);
   const [hasEnteredView, setHasEnteredView] = useState(!startOnView);
+  const [isVisible, setIsVisible] = useState(true);
   const [delayPassed, setDelayPassed] = useState(startDelayMs === 0);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [charCount, setCharCount] = useState(0);
@@ -36,19 +37,21 @@ export default function TypewriterText({
 
   const activePhrase = phrases[phraseIdx] ?? '';
 
+  // Pause typing timers whenever element is scrolled off-screen to avoid wasted mobile renders
   useEffect(() => {
-    if (!startOnView || hasEnteredView) return;
     const el = containerRef.current;
     if (!el) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        const entry = entries[0];
+        if (!entry) return;
+        setIsVisible(entry.isIntersecting);
+        if (entry.isIntersecting && startOnView && !hasEnteredView) {
           setHasEnteredView(true);
-          observer.disconnect();
         }
       },
-      { threshold: 0.25 }
+      { threshold: 0.1 }
     );
 
     observer.observe(el);
@@ -62,12 +65,22 @@ export default function TypewriterText({
   }, [hasEnteredView, startDelayMs]);
 
   useEffect(() => {
-    if (prefersReducedMotion || !hasEnteredView || !delayPassed || phrases.length === 0) {
+    if (
+      prefersReducedMotion ||
+      !hasEnteredView ||
+      !isVisible ||
+      !delayPassed ||
+      phrases.length === 0
+    ) {
       return;
     }
 
-    // One-shot finish when not looping
-    if (!loop && phraseIdx === phrases.length - 1 && charCount === activePhrase.length && !isDeleting) {
+    if (
+      !loop &&
+      phraseIdx === phrases.length - 1 &&
+      charCount === activePhrase.length &&
+      !isDeleting
+    ) {
       return;
     }
 
@@ -102,6 +115,7 @@ export default function TypewriterText({
     deletingSpeed,
     hasEnteredView,
     isDeleting,
+    isVisible,
     loop,
     pauseMs,
     phraseIdx,
@@ -122,10 +136,8 @@ export default function TypewriterText({
     <span ref={containerRef} className={className}>
       <span>{displayedText}</span>
       {showCursor && !finishedOneShot && (
-        <motion.span
-          animate={{ opacity: [1, 0, 1] }}
-          transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
-          className={`ml-1 inline-block h-[0.95em] w-[2px] translate-y-[0.1em] align-baseline ${cursorClassName}`}
+        <span
+          className={`animate-cursor-blink ml-1 inline-block h-[0.95em] w-[2px] translate-y-[0.1em] align-baseline ${cursorClassName}`}
           aria-hidden="true"
         />
       )}

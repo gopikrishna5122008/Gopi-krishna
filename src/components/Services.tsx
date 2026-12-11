@@ -19,7 +19,7 @@ export default function Services({ onSelectService }: ServicesProps) {
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 12 }}
           whileInView={{ opacity: 1, scale: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: false, amount: 0.08 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col justify-between gap-6 md:flex-row md:items-end"
         >
@@ -44,7 +44,7 @@ export default function Services({ onSelectService }: ServicesProps) {
                 key={service.id}
                 initial={{ opacity: 0, scale: 0.92 }}
                 whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, amount: 0.12 }}
+                viewport={{ once: false, amount: 0.08 }}
                 transition={{ duration: 0.38, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ scale: 1.02, y: -4 }}
                 className={`group flex flex-col justify-between rounded-2xl border p-6 transition-colors duration-200 sm:p-7 ${spanClass} ${
