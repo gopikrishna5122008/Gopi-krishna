@@ -4,6 +4,7 @@ import { ArrowDownRight, Film, MessageCircle, Play } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import SectionBackdrop from './SectionBackdrop';
 import TypewriterText from './TypewriterText';
+import PWAInstallButton from './PWAInstallButton';
 
 const studioFacts = [
   { label: 'Experience', value: '1 Year', detail: 'Focused freelance video editing' },
@@ -114,6 +115,8 @@ export default function Hero() {
                 <Play className="h-4 w-4 text-amber-400" aria-hidden="true" />
                 <span>Explore Portfolio</span>
               </motion.a>
+
+              <PWAInstallButton variant="hero" />
             </motion.div>
           </div>
 

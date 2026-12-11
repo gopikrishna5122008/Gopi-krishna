@@ -17,6 +17,7 @@ import Reviews from './components/Reviews';
 import Footer from './components/Footer';
 import VideoPreviewModal from './components/VideoPreviewModal';
 import IntroSplash from './components/IntroSplash';
+import OfflineIndicator from './components/OfflineIndicator';
 import { portfolioItems, type PortfolioItem } from './data/portfolio';
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
           onSelectProject={setActiveProject}
           onClose={() => setActiveProject(null)}
         />
+        <OfflineIndicator />
       </div>
     </MotionConfig>
   );

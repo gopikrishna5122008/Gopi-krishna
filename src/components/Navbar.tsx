@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Menu, MessageCircle, X } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
+import PWAInstallButton from './PWAInstallButton';
 
 const navLinks = [
   { label: 'About', href: '#about' },
@@ -128,6 +129,9 @@ export default function Navbar() {
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               <span>Chat on WhatsApp</span>
             </a>
+            <div className="mt-2">
+              <PWAInstallButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
+            </div>
           </nav>
         </div>
       )}
