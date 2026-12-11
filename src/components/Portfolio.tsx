@@ -504,9 +504,6 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
             <p className="text-xs font-medium tracking-wide text-amber-400 sm:text-sm">
               Portfolio · Sample Videos
             </p>
-            <h2 className="mt-2.5 max-w-xl text-balance font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Compact sample video collage.
-            </h2>
             <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-400">
               Click any sample tile to play with sound right here, expand for the edit breakdown,
               or open its direct sample link below each video.

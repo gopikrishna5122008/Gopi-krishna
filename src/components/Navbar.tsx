@@ -7,7 +7,7 @@ import PWAInstallButton from './PWAInstallButton';
 const navLinks = [
   { label: 'About', href: '#about' },
   { label: 'Services', href: '#services' },
-  { label: 'Portfolio', href: '#portfolio' },
+  { label: 'Portfolio-Sample edits', href: '#portfolio' },
   { label: 'Why Me', href: '#why-me' },
   { label: 'Contact', href: '#contact' },
   { label: 'Reviews', href: '#reviews' },
