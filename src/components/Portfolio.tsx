@@ -1,0 +1,573 @@
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ExternalLink, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import {
+  portfolioCategories,
+  portfolioItems,
+  type PortfolioCategory,
+  type PortfolioItem,
+} from '../data/portfolio';
+import SectionBackdrop from './SectionBackdrop';
+
+interface PortfolioProps {
+  onOpenProject: (item: PortfolioItem) => void;
+}
+
+const COMPACT_COLLAGE_ASPECTS = [
+  { aspectClass: 'aspect-[4/5]', weight: 1.25 },
+  { aspectClass: 'aspect-square', weight: 1.0 },
+  { aspectClass: 'aspect-[3/4]', weight: 1.33 },
+  { aspectClass: 'aspect-[5/6]', weight: 1.2 },
+] as const;
+
+function getCollageSizing(item: PortfolioItem, index: number) {
+  if (item.aspectLabel === '16:9 Widescreen') {
+    return { aspectClass: 'aspect-video', weight: 0.56 };
+  }
+  if (item.aspectLabel === '1:1 Square') {
+    return { aspectClass: 'aspect-square', weight: 1.0 };
+  }
+  if (item.aspectLabel === '4:5 Portrait') {
+    return { aspectClass: 'aspect-[4/5]', weight: 1.25 };
+  }
+  return COMPACT_COLLAGE_ASPECTS[index % COMPACT_COLLAGE_ASPECTS.length];
+}
+
+function formatSeconds(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function useCompactCollageColumns(itemCount: number): number {
+  const [targetCols, setTargetCols] = useState<number>(() => {
+    if (typeof window === 'undefined') return 5;
+    if (window.innerWidth >= 1024) return 5;
+    if (window.innerWidth >= 768) return 4;
+    if (window.innerWidth >= 640) return 3;
+    return 2;
+  });
+
+  useEffect(() => {
+    const lgQuery = window.matchMedia('(min-width: 1024px)');
+    const mdQuery = window.matchMedia('(min-width: 768px)');
+    const smQuery = window.matchMedia('(min-width: 640px)');
+
+    const update = () => {
+      if (lgQuery.matches) setTargetCols(5);
+      else if (mdQuery.matches) setTargetCols(4);
+      else if (smQuery.matches) setTargetCols(3);
+      else setTargetCols(2);
+    };
+
+    update();
+    lgQuery.addEventListener('change', update);
+    mdQuery.addEventListener('change', update);
+    smQuery.addEventListener('change', update);
+    return () => {
+      lgQuery.removeEventListener('change', update);
+      mdQuery.removeEventListener('change', update);
+      smQuery.removeEventListener('change', update);
+    };
+  }, []);
+
+  return Math.max(1, Math.min(targetCols, itemCount));
+}
+
+interface CollageVideoTileProps {
+  item: PortfolioItem;
+  index: number;
+  aspectClass: string;
+  isActive: boolean;
+  onActivate: (id: string) => void;
+  onDeactivate: () => void;
+  onOpenModal: (item: PortfolioItem) => void;
+}
+
+function CollageVideoTile({
+  item,
+  index,
+  aspectClass,
+  isActive,
+  onActivate,
+  onDeactivate,
+  onOpenModal,
+}: CollageVideoTileProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isHovering, setIsHovering] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const sampleHref = item.externalUrl?.trim() || item.videoUrl;
+  const linkText = item.linkLabel || (item.externalUrl ? 'Watch reel link' : 'Direct video link');
+
+  // Stop & reset to preview frame whenever another collage video becomes active
+  useEffect(() => {
+    if (!isActive) {
+      const vid = videoRef.current;
+      if (vid) {
+        vid.pause();
+        vid.muted = true;
+        if (vid.readyState >= 1) {
+          vid.currentTime = item.previewTime;
+        }
+      }
+      setIsPlaying(false);
+      setIsMuted(false);
+      setCurrentTime(0);
+    }
+  }, [isActive, item.previewTime]);
+
+  const handleLoadedMetadata = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    setDuration(vid.duration || 0);
+    if (!isActive && !isHovering) {
+      vid.currentTime = item.previewTime;
+    }
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovering(true);
+    if (isActive) return;
+    const vid = videoRef.current;
+    if (vid) {
+      vid.muted = true;
+      vid.currentTime = 0;
+      vid.play().catch(() => {
+        // Ignore browser autoplay rejections before user gesture
+      });
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+    if (isActive) return;
+    const vid = videoRef.current;
+    if (vid) {
+      vid.pause();
+      vid.muted = true;
+      vid.currentTime = item.previewTime;
+    }
+  };
+
+  const handleActivateWithSound = () => {
+    const vid = videoRef.current;
+    onActivate(item.id);
+    if (vid) {
+      vid.muted = false;
+      vid.volume = 1;
+      vid.currentTime = 0;
+      vid
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          setIsMuted(false);
+        })
+        .catch(() => {
+          vid.muted = true;
+          setIsMuted(true);
+          vid.play().then(() => setIsPlaying(true)).catch(() => {});
+        });
+    }
+  };
+
+  const handleTogglePlayPause = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {});
+    } else {
+      vid.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const handleToggleMute = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    const vid = videoRef.current;
+    if (!vid) return;
+    const nextMuted = !vid.muted;
+    vid.muted = nextMuted;
+    if (!nextMuted) {
+      vid.volume = 1;
+    }
+    setIsMuted(nextMuted);
+  };
+
+  const handleSeek = (nextRatio: number) => {
+    const vid = videoRef.current;
+    if (!vid || !vid.duration) return;
+    const targetTime = Math.max(0, Math.min(vid.duration, nextRatio * vid.duration));
+    vid.currentTime = targetTime;
+    setCurrentTime(targetTime);
+  };
+
+  const handleExpand = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (isActive) {
+      onDeactivate();
+    }
+    onOpenModal(item);
+  };
+
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.16 } }}
+      transition={{ duration: 0.32, delay: Math.min(index * 0.03, 0.2), ease: [0.16, 1, 0.3, 1] }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className={`group overflow-hidden rounded-xl border bg-[#0E1015] transition-all duration-200 ${
+        isActive
+          ? 'border-amber-400/80 shadow-[0_0_24px_-6px_rgba(245,158,11,0.35)]'
+          : 'border-white/10 hover:border-amber-400/50'
+      }`}
+    >
+      {/* Compact Video Frame */}
+      <div className={`relative w-full overflow-hidden bg-black ${aspectClass}`}>
+        <video
+          ref={videoRef}
+          src={item.videoUrl}
+          muted={!isActive || isMuted}
+          loop
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={handleLoadedMetadata}
+          onTimeUpdate={() => {
+            const vid = videoRef.current;
+            if (vid && isActive) {
+              setCurrentTime(vid.currentTime);
+              if (vid.duration && !duration) setDuration(vid.duration);
+            }
+          }}
+          onPlay={() => {
+            if (isActive) setIsPlaying(true);
+          }}
+          onPause={() => {
+            if (isActive) setIsPlaying(false);
+          }}
+          aria-label={`${item.title} sample video`}
+          className={`h-full w-full object-cover transition-transform duration-500 ease-out ${
+            isActive ? 'scale-100' : 'group-hover:scale-[1.04]'
+          }`}
+        />
+
+        {/* Contrast Scrim */}
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30"
+          aria-hidden="true"
+        />
+
+        {/* Primary Click Trigger */}
+        {!isActive ? (
+          <button
+            type="button"
+            onClick={handleActivateWithSound}
+            aria-label={`Play ${item.title} with sound`}
+            className="absolute inset-0 z-10 flex flex-col justify-between p-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
+          >
+            <div className="flex items-center justify-between gap-1.5 pr-8 text-[10px] text-zinc-200/90">
+              <span className="truncate font-medium text-amber-300">{item.category}</span>
+            </div>
+
+            <div
+              className={`pointer-events-none flex items-center justify-center transition-opacity duration-150 ${
+                isHovering ? 'opacity-90' : 'opacity-100'
+              }`}
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/65 text-white backdrop-blur-sm transition-transform duration-150 group-hover:scale-110 group-hover:border-amber-400 group-hover:bg-amber-500 group-hover:text-zinc-950">
+                <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-1.5 text-[11px] font-medium text-zinc-200">
+              <span className="inline-flex items-center gap-1 truncate">
+                <Volume2 className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
+                <span className="truncate">Play</span>
+              </span>
+              <span className="shrink-0 font-mono text-[10px] text-zinc-300 tabular-nums">
+                {item.duration}
+              </span>
+            </div>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleTogglePlayPause}
+            aria-label={isPlaying ? `Pause ${item.title}` : `Resume ${item.title}`}
+            className="absolute inset-0 z-10 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
+          >
+            {!isPlaying && (
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-400/60 bg-black/75 text-amber-400 backdrop-blur-sm">
+                <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+              </span>
+            )}
+          </button>
+        )}
+
+        {/* Top-Right Expand Modal Button */}
+        <button
+          type="button"
+          onClick={handleExpand}
+          aria-label={`Expand ${item.title}`}
+          title="Expand & view breakdown"
+          className="absolute top-2 right-2 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-sm transition-colors duration-150 hover:border-amber-400/60 hover:bg-black/85 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        {/* Compact Active Sound & Scrubber Bar */}
+        {isActive && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute right-0 bottom-0 left-0 z-20 bg-gradient-to-t from-black/95 via-black/85 to-transparent px-2.5 pt-6 pb-2.5"
+          >
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={0.5}
+              value={progressPercent}
+              onChange={(e) => handleSeek(Number(e.target.value) / 100)}
+              aria-label={`Seek ${item.title}`}
+              className="mb-2 block h-1 w-full cursor-pointer accent-amber-400"
+            />
+
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleTogglePlayPause}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/10 text-white transition-colors hover:border-amber-400/60 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  {isPlaying ? (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/10 text-white transition-colors hover:border-amber-400/60 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  {isMuted ? (
+                    <VolumeX className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              <span className="font-mono text-[10px] text-zinc-300 tabular-nums">
+                {formatSeconds(currentTime)}/{duration ? formatSeconds(duration) : item.duration}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Caption & Direct Hyperlink Footer */}
+      <div className="border-t border-white/10 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="truncate font-display text-xs font-semibold text-white sm:text-sm">
+            {item.title}
+          </h3>
+        </div>
+        <a
+          href={sampleHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-amber-400 underline-offset-2 transition-colors hover:text-amber-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <span className="truncate">{linkText}</span>
+          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+        </a>
+      </div>
+    </motion.article>
+  );
+}
+
+export default function Portfolio({ onOpenProject }: PortfolioProps) {
+  const [activeCategory, setActiveCategory] = useState<PortfolioCategory>('All');
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+
+  const filteredItems = useMemo(() => {
+    if (activeCategory === 'All') {
+      return portfolioItems;
+    }
+    return portfolioItems.filter((item) => item.category === activeCategory);
+  }, [activeCategory]);
+
+  const columnCount = useCompactCollageColumns(filteredItems.length);
+
+  // Distribute items into balanced compact masonry columns
+  const collageColumns = useMemo(() => {
+    const cols: Array<{
+      items: Array<{ item: PortfolioItem; index: number; aspectClass: string }>;
+      totalWeight: number;
+    }> = Array.from({ length: columnCount }, () => ({ items: [], totalWeight: 0 }));
+
+    filteredItems.forEach((item, index) => {
+      const { aspectClass, weight } = getCollageSizing(item, index);
+      let targetColIndex = 0;
+      for (let c = 1; c < cols.length; c++) {
+        if (cols[c].totalWeight < cols[targetColIndex].totalWeight) {
+          targetColIndex = c;
+        }
+      }
+      cols[targetColIndex].items.push({ item, index, aspectClass });
+      cols[targetColIndex].totalWeight += weight;
+    });
+
+    return cols;
+  }, [filteredItems, columnCount]);
+
+  const handleCategoryChange = (category: PortfolioCategory) => {
+    setActiveCategory(category);
+    setActiveVideoId(null);
+  };
+
+  // Keep each collage tile compact (~200-230px wide) whether there are 3 videos now or 20+ later
+  const collageWrapperClass =
+    columnCount === 1
+      ? 'mx-auto max-w-[240px]'
+      : columnCount === 2
+        ? 'mx-auto max-w-[460px]'
+        : columnCount === 3
+          ? 'mx-auto max-w-[700px]'
+          : columnCount === 4
+            ? 'mx-auto max-w-[930px]'
+            : 'w-full';
+
+  return (
+    <section
+      id="portfolio"
+      className="relative overflow-hidden border-t border-white/10 py-16 sm:py-20"
+    >
+      <SectionBackdrop variant="portfolio" />
+
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Header & Category Filters */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 12 }}
+          whileInView={{ opacity: 1, scale: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
+        >
+          <div>
+            <p className="text-xs font-medium tracking-wide text-amber-400 sm:text-sm">
+              Portfolio · Sample Videos
+            </p>
+            <h2 className="mt-2.5 max-w-xl text-balance font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Compact sample video collage.
+            </h2>
+            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-400">
+              Click any sample tile to play with sound right here, expand for the edit breakdown,
+              or open its direct sample link below each video.
+            </p>
+            <p className="mt-2 font-mono text-xs text-zinc-500 tabular-nums">
+              {filteredItems.length} {filteredItems.length === 1 ? 'sample edit' : 'sample edits'}
+              <span className="mx-2 text-zinc-700" aria-hidden="true">
+                ·
+              </span>
+              <span>Compact mosaic view</span>
+            </p>
+          </div>
+
+          {/* Interactive Category Filter Bar */}
+          <div
+            role="tablist"
+            aria-label="Filter sample videos by edit style"
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#101115] p-1.5"
+          >
+            {portfolioCategories.map((category) => {
+              const isSelected = activeCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleCategoryChange(category)}
+                  className={`relative min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                    isSelected ? 'font-semibold text-zinc-950' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="portfolioActivePill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-amber-500"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{category}</span>
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>
+
+        {/* Compact Multi-Column Video Collage */}
+        <div className={`mt-8 ${collageWrapperClass}`}>
+          <div
+            className={`grid items-start gap-2.5 sm:gap-3 ${
+              columnCount === 1
+                ? 'grid-cols-1'
+                : columnCount === 2
+                  ? 'grid-cols-2'
+                  : columnCount === 3
+                    ? 'grid-cols-3'
+                    : columnCount === 4
+                      ? 'grid-cols-4'
+                      : 'grid-cols-5'
+            }`}
+          >
+            <AnimatePresence mode="popLayout">
+              {collageColumns.map((col, colIndex) => {
+                const staggerClass =
+                  columnCount >= 3 && colIndex % 2 === 1 ? 'sm:pt-4' : '';
+
+                return (
+                  <div
+                    key={`collage-col-${columnCount}-${colIndex}`}
+                    className={`flex flex-col gap-2.5 sm:gap-3 ${staggerClass}`}
+                  >
+                    {col.items.map(({ item, index, aspectClass }) => (
+                      <CollageVideoTile
+                        key={item.id}
+                        item={item}
+                        index={index}
+                        aspectClass={aspectClass}
+                        isActive={activeVideoId === item.id}
+                        onActivate={(id) => setActiveVideoId(id)}
+                        onDeactivate={() => setActiveVideoId(null)}
+                        onOpenModal={onOpenProject}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
