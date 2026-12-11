@@ -80,6 +80,24 @@ export const portfolioItems: PortfolioItem[] = [
     linkLabel: 'Open sample link',
     previewTime: 6.5,
   },
+  {
+    id: 'cutout-edit-2026-memories',
+    title: 'Cutout Edit · 2026 Memories',
+    category: 'Speed Ramp & Cutout',
+    aspectLabel: '9:16 Vertical',
+    duration: '00:25',
+    tools: 'CapCut · Subject Cutout · Beat Sync',
+    summary:
+      'Fast-paced 2026 memories montage featuring subject cutout transitions, landmark wipes, animated 2026-to-2027 title reveal, and rhythmic beat-synced campus and travel clips.',
+    editingHighlights: [
+      'Subject cutout overlays synced to fast beat cuts',
+      'Animated 2026-to-2027 typography transition',
+      'Rhythmic montage pacing across campus & travel clips',
+    ],
+    videoUrl: '/assets/aistudio/Cut_out_edit._2026_memories_2cafcf2a.mp4',
+    linkLabel: 'Open sample link',
+    previewTime: 16.0,
+  },
 ];
 
 export const portfolioCategories: PortfolioCategory[] = [
