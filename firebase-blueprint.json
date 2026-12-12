@@ -70,6 +70,13 @@
           "minLength": 2,
           "maxLength": 40
         },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Optional thumbnail image URL or compressed image data URI for the collage frame.",
+          "minLength": 5,
+          "maxLength": 220000,
+          "pattern": "^(https://|http://|/assets/|data:image/(jpeg|jpg|png|webp);base64,).+"
+        },
         "previewTime": {
           "type": "number",
           "description": "Timestamp in seconds for the initial collage preview frame."

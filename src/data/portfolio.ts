@@ -14,6 +14,8 @@ export interface PortfolioItem {
   externalUrl?: string;
   /** Optional custom label for the hyperlink shown under the sample video */
   linkLabel?: string;
+  /** Optional thumbnail image URL or compressed image data URI */
+  thumbnailUrl?: string;
   /** Timestamp (in seconds) used to display a crisp representative still frame on the collage tile */
   previewTime: number;
 }

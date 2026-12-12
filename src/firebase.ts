@@ -1,12 +1,25 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  initializeFirestore,
+  type FirestoreSettings,
+} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const AUTHORIZED_OWNER_EMAIL = 'gopikrishna29360@gmail.com';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const firestoreSettings: FirestoreSettings & { useFetchStreams?: boolean } = {
+  experimentalForceLongPolling: true,
+  useFetchStreams: false,
+};
+export const db = initializeFirestore(
+  app,
+  firestoreSettings,
+  firebaseConfig.firestoreDatabaseId
+);
 export const auth = getAuth(app);
 
 export const googleProvider = new GoogleAuthProvider();
@@ -67,6 +80,9 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {

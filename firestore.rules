@@ -46,6 +46,15 @@ service cloud.firestore {
       );
     }
 
+    function isValidOptionalThumbnail(data, key) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() >= 5 &&
+        data[key].size() <= 220000 &&
+        data[key].matches('^(https://|http://|/assets/|data:image/(jpeg|jpg|png|webp);base64,).+')
+      );
+    }
+
     function isValidSampleVideo(data) {
       return data.keys().hasAll([
         'title',
@@ -72,6 +81,7 @@ service cloud.firestore {
         'videoUrl',
         'externalUrl',
         'linkLabel',
+        'thumbnailUrl',
         'previewTime',
         'authorUid',
         'createdAt',
@@ -95,6 +105,7 @@ service cloud.firestore {
       data.videoUrl.matches('^(https://|http://|/assets/).+') &&
       isValidOptionalUrl(data, 'externalUrl') &&
       isValidOptionalLabel(data, 'linkLabel') &&
+      isValidOptionalThumbnail(data, 'thumbnailUrl') &&
       data.previewTime is number && data.previewTime >= 0 && data.previewTime <= 3600 &&
       data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
       data.createdAt is timestamp &&
@@ -128,6 +139,7 @@ service cloud.firestore {
           'videoUrl',
           'externalUrl',
           'linkLabel',
+          'thumbnailUrl',
           'previewTime',
           'updatedAt'
         ]) &&

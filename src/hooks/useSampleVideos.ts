@@ -25,6 +25,8 @@ import { notifyNewSampleVideosIfEnabled } from './usePWANotifications';
 const COLLECTION_PATH = 'sample_videos';
 const DURATION_PATTERN = /^[0-9]{1,2}:[0-5][0-9]$/;
 const URL_PATTERN = /^(https:\/\/|http:\/\/|\/assets\/).+/;
+const THUMBNAIL_PATTERN = /^(https:\/\/|http:\/\/|\/assets\/|data:image\/(jpeg|jpg|png|webp);base64,).+/;
+const MAX_THUMBNAIL_LENGTH = 220000;
 
 export interface NewSampleVideoInput {
   title: string;
@@ -35,6 +37,7 @@ export interface NewSampleVideoInput {
   summary: string;
   editingHighlights: string[];
   videoUrl: string;
+  thumbnailUrl?: string;
   externalUrl?: string;
   linkLabel?: string;
   previewTime: number;
@@ -102,6 +105,7 @@ export function useSampleVideos() {
               ? data.editingHighlights.map((entry) => String(entry))
               : ['CapCut rhythmic edit'],
             videoUrl: String(data.videoUrl || ''),
+            thumbnailUrl: data.thumbnailUrl ? String(data.thumbnailUrl) : undefined,
             externalUrl: data.externalUrl ? String(data.externalUrl) : undefined,
             linkLabel: data.linkLabel ? String(data.linkLabel) : undefined,
             previewTime: typeof data.previewTime === 'number' ? data.previewTime : 0,
@@ -164,6 +168,7 @@ export function useSampleVideos() {
     const tools = input.tools.trim().slice(0, 120);
     const summary = input.summary.trim().slice(0, 500);
     const videoUrl = input.videoUrl.trim().slice(0, 500);
+    const thumbnailUrl = input.thumbnailUrl?.trim() || '';
     const externalUrl = input.externalUrl?.trim().slice(0, 500) || '';
     const linkLabel = input.linkLabel?.trim().slice(0, 40) || '';
     const highlights = input.editingHighlights
@@ -180,6 +185,14 @@ export function useSampleVideos() {
     if (summary.length < 5) throw new Error('Summary must be at least 5 characters.');
     if (!URL_PATTERN.test(videoUrl)) {
       throw new Error('Video URL must start with https://, http://, or /assets/.');
+    }
+    if (thumbnailUrl) {
+      if (thumbnailUrl.length < 5 || thumbnailUrl.length > MAX_THUMBNAIL_LENGTH) {
+        throw new Error('Thumbnail image is too large or invalid. Please choose a smaller image.');
+      }
+      if (!THUMBNAIL_PATTERN.test(thumbnailUrl)) {
+        throw new Error('Thumbnail must be an uploaded image or a valid https:// image link.');
+      }
     }
     if (externalUrl && !URL_PATTERN.test(externalUrl)) {
       throw new Error('External Watch Link must start with https://, http://, or /assets/.');
@@ -210,6 +223,9 @@ export function useSampleVideos() {
       updatedAt: serverTimestamp(),
     };
 
+    if (thumbnailUrl) {
+      payload.thumbnailUrl = thumbnailUrl;
+    }
     if (externalUrl) {
       payload.externalUrl = externalUrl;
     }

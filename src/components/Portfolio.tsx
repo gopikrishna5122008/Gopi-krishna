@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ExternalLink, Maximize2, Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react';
 import type { PortfolioCategory, PortfolioItem } from '../data/portfolio';
-import { parseVideoSource } from '../utils/videoUrl';
+import { parseVideoSource, resolveThumbnailUrl } from '../utils/videoUrl';
 import SectionBackdrop from './SectionBackdrop';
 
 interface PortfolioProps {
@@ -106,10 +106,16 @@ function CollageVideoTile({
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [thumbError, setThumbError] = useState(false);
 
   const sampleHref = item.externalUrl?.trim() || item.videoUrl;
   const linkText = item.linkLabel || (item.externalUrl ? 'Watch reel link' : 'Direct video link');
   const parsedSource = parseVideoSource(item.videoUrl);
+  const resolvedThumbnail = resolveThumbnailUrl(item.thumbnailUrl);
+
+  useEffect(() => {
+    setThumbError(false);
+  }, [resolvedThumbnail]);
 
   // Lazy-load video metadata only when scrolled near viewport (prevents Android 12 decoder overload)
   useEffect(() => {
@@ -282,43 +288,64 @@ function CollageVideoTile({
               allow="autoplay; encrypted-media"
               allowFullScreen
             />
+          ) : resolvedThumbnail && !thumbError ? (
+            <img
+              src={resolvedThumbnail}
+              alt={item.title}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              onError={() => setThumbError(true)}
+              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+            />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#161822] via-[#0B0C11] to-[#070709] p-4 text-center">
-              <p className="text-[11px] font-medium text-amber-400">
-                {parsedSource.provider === 'drive' ? 'Google Drive Video' : 'YouTube Video'}
-              </p>
-              <p className="mt-1 line-clamp-2 text-xs text-zinc-300">{item.title}</p>
-            </div>
+            <div
+              className="h-full w-full bg-gradient-to-br from-[#161822] via-[#0B0C11] to-[#070709]"
+              aria-hidden="true"
+            />
           )
         ) : (
-          <video
-            ref={videoRef}
-            src={parsedSource.src}
-            muted={!isActive || isMuted}
-            loop
-            playsInline
-            preload={isActive ? 'auto' : isNearViewport ? 'metadata' : 'none'}
-            onLoadedMetadata={handleLoadedMetadata}
-            onTimeUpdate={() => {
-              const vid = videoRef.current;
-              if (!vid || !isActive) return;
-              const now = performance.now();
-              if (now - lastUiSyncRef.current < 200) return;
-              lastUiSyncRef.current = now;
-              setCurrentTime(vid.currentTime);
-              if (vid.duration && !duration) setDuration(vid.duration);
-            }}
-            onPlay={() => {
-              if (isActive) setIsPlaying(true);
-            }}
-            onPause={() => {
-              if (isActive) setIsPlaying(false);
-            }}
-            aria-label={`${item.title} sample video`}
-            className={`h-full w-full object-cover transition-transform duration-300 ease-out ${
-              isActive ? 'scale-100' : 'group-hover:scale-[1.03]'
-            }`}
-          />
+          <>
+            <video
+              ref={videoRef}
+              src={parsedSource.src}
+              poster={resolvedThumbnail || undefined}
+              muted={!isActive || isMuted}
+              loop
+              playsInline
+              preload={isActive ? 'auto' : isNearViewport ? 'metadata' : 'none'}
+              onLoadedMetadata={handleLoadedMetadata}
+              onTimeUpdate={() => {
+                const vid = videoRef.current;
+                if (!vid || !isActive) return;
+                const now = performance.now();
+                if (now - lastUiSyncRef.current < 200) return;
+                lastUiSyncRef.current = now;
+                setCurrentTime(vid.currentTime);
+                if (vid.duration && !duration) setDuration(vid.duration);
+              }}
+              onPlay={() => {
+                if (isActive) setIsPlaying(true);
+              }}
+              onPause={() => {
+                if (isActive) setIsPlaying(false);
+              }}
+              aria-label={`${item.title} sample video`}
+              className={`h-full w-full object-cover transition-transform duration-300 ease-out ${
+                isActive ? 'scale-100' : 'group-hover:scale-[1.03]'
+              }`}
+            />
+            {!isActive && !isHovering && resolvedThumbnail && !thumbError && (
+              <img
+                src={resolvedThumbnail}
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                onError={() => setThumbError(true)}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
+            )}
+          </>
         )}
 
         {/* Contrast Scrim */}

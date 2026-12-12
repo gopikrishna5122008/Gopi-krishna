@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
   Film,
+  ImagePlus,
   LogIn,
   LogOut,
   Plus,
@@ -14,7 +15,7 @@ import {
 import type { User } from 'firebase/auth';
 import type { PortfolioItem } from '../data/portfolio';
 import type { NewSampleVideoInput, RemoteSampleVideo } from '../hooks/useSampleVideos';
-import { parseVideoSource } from '../utils/videoUrl';
+import { parseVideoSource, resolveThumbnailUrl } from '../utils/videoUrl';
 
 interface StudioAdminModalProps {
   isOpen: boolean;
@@ -45,6 +46,51 @@ const CATEGORY_SUGGESTIONS = [
   'Promotional',
 ];
 
+const MAX_THUMBNAIL_DATA_CHARS = 200000;
+
+async function compressThumbnailFile(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please choose a valid image file (JPG, PNG, or WebP).');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not read the selected image file.'));
+      el.src = objectUrl;
+    });
+
+    const maxEdge = 640;
+    const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const width = Math.max(1, Math.round((img.naturalWidth || maxEdge) * scale));
+    const height = Math.max(1, Math.round((img.naturalHeight || maxEdge) * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Browser canvas is unavailable to process the thumbnail.');
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const qualities = [0.78, 0.62, 0.48, 0.34];
+    for (const quality of qualities) {
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      if (dataUrl.length <= MAX_THUMBNAIL_DATA_CHARS) {
+        return dataUrl;
+      }
+    }
+
+    throw new Error('Image is still too large after compression. Please pick a smaller image.');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function StudioAdminModal({
   isOpen,
   onClose,
@@ -66,6 +112,10 @@ export default function StudioAdminModal({
   const [duration, setDuration] = useState('00:30');
   const [tools, setTools] = useState('CapCut · Beat Sync · Transitions');
   const [videoUrl, setVideoUrl] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [thumbnailProcessing, setThumbnailProcessing] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState('');
+  const [thumbnailPreviewBroken, setThumbnailPreviewBroken] = useState(false);
   const [externalUrl, setExternalUrl] = useState('');
   const [linkLabel, setLinkLabel] = useState('Open sample link');
   const [previewTime, setPreviewTime] = useState('0');
@@ -81,6 +131,7 @@ export default function StudioAdminModal({
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const parsedPreview = parseVideoSource(videoUrl);
+  const resolvedThumbnailPreview = resolveThumbnailUrl(thumbnailUrl);
 
   const handleGoogleSignIn = async () => {
     setAuthError('');
@@ -116,10 +167,35 @@ export default function StudioAdminModal({
     await onSignOut();
   };
 
+  const handleThumbnailFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setThumbnailError('');
+    setThumbnailPreviewBroken(false);
+    setThumbnailProcessing(true);
+    try {
+      const compressed = await compressThumbnailFile(file);
+      setThumbnailUrl(compressed);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Failed to load thumbnail image.';
+      setThumbnailError(msg);
+    } finally {
+      setThumbnailProcessing(false);
+    }
+  };
+
   const handlePublish = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
     setFormSuccess('');
+
+    if (!thumbnailUrl.trim()) {
+      setFormError('Please upload a thumbnail image or paste a thumbnail URL for this sample.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -137,6 +213,7 @@ export default function StudioAdminModal({
         summary,
         editingHighlights: highlights,
         videoUrl,
+        thumbnailUrl: thumbnailUrl.trim(),
         externalUrl: externalUrl.trim() || undefined,
         linkLabel: linkLabel.trim() || undefined,
         previewTime: Number(previewTime) || 0,
@@ -145,6 +222,9 @@ export default function StudioAdminModal({
       setFormSuccess(`Published "${title.trim()}" to the portfolio.`);
       setTitle('');
       setVideoUrl('');
+      setThumbnailUrl('');
+      setThumbnailError('');
+      setThumbnailPreviewBroken(false);
       setExternalUrl('');
       setSummary('');
       setPreviewTime('0');
@@ -452,6 +532,84 @@ export default function StudioAdminModal({
                       </div>
                     )}
 
+                    {/* Thumbnail Upload or Image URL */}
+                    <div className="rounded-xl border border-white/10 bg-[#14161D] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor="sample-thumbnail-url"
+                          className="block text-xs font-medium text-zinc-300"
+                        >
+                          Thumbnail Image *
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-500/25">
+                            <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{thumbnailProcessing ? 'Processing...' : 'Upload Image'}</span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/*"
+                              onChange={handleThumbnailFileChange}
+                              disabled={thumbnailProcessing}
+                              className="sr-only"
+                            />
+                          </label>
+                          {thumbnailUrl && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setThumbnailUrl('');
+                                setThumbnailError('');
+                                setThumbnailPreviewBroken(false);
+                              }}
+                              className="inline-flex min-h-8 items-center rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-zinc-300 hover:border-white/30 hover:text-white"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <input
+                        id="sample-thumbnail-url"
+                        type="text"
+                        value={thumbnailUrl.startsWith('data:image/') ? '' : thumbnailUrl}
+                        onChange={(e) => {
+                          setThumbnailError('');
+                          setThumbnailPreviewBroken(false);
+                          setThumbnailUrl(e.target.value);
+                        }}
+                        placeholder={
+                          thumbnailUrl.startsWith('data:image/')
+                            ? 'Uploaded thumbnail image ready'
+                            : 'Or paste image URL (https://... or Google Drive image link)'
+                        }
+                        className="mt-2.5 w-full rounded-lg border border-white/15 bg-[#0E0F14] px-3.5 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+                      />
+
+                      {thumbnailError && (
+                        <p className="mt-2 text-xs text-red-300">{thumbnailError}</p>
+                      )}
+
+                      {resolvedThumbnailPreview && !thumbnailPreviewBroken && (
+                        <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-black">
+                          <img
+                            src={resolvedThumbnailPreview}
+                            alt="Selected sample thumbnail preview"
+                            referrerPolicy="no-referrer"
+                            onError={() => setThumbnailPreviewBroken(true)}
+                            className="h-36 w-full object-cover"
+                          />
+                        </div>
+                      )}
+
+                      {thumbnailPreviewBroken && (
+                        <p className="mt-2 text-xs text-amber-300">
+                          Could not preview that URL. For Google Drive images, ensure sharing is set
+                          to &ldquo;Anyone with the link&rdquo; or use Upload Image above.
+                        </p>
+                      )}
+                    </div>
+
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label
@@ -589,10 +747,19 @@ export default function StudioAdminModal({
                             className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#14161D] px-3.5 py-2.5"
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <Film
-                                className="h-4 w-4 shrink-0 text-amber-400"
-                                aria-hidden="true"
-                              />
+                              {entry.thumbnailUrl ? (
+                                <img
+                                  src={resolveThumbnailUrl(entry.thumbnailUrl)}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="h-9 w-9 shrink-0 rounded-md border border-white/10 object-cover"
+                                />
+                              ) : (
+                                <Film
+                                  className="h-4 w-4 shrink-0 text-amber-400"
+                                  aria-hidden="true"
+                                />
+                              )}
                               <div className="min-w-0">
                                 <p className="truncate text-xs font-semibold text-white">
                                   {entry.title}
