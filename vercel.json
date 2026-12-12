@@ -4,9 +4,20 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/updates.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!assets/|manifest\\.webmanifest|sw\\.js|workbox-.*\\.js|.*\\..*).*)",
+      "source": "/((?!assets/|manifest\\.webmanifest|updates\\.json|sw\\.js|sw-notifications\\.js|workbox-.*\\.js|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

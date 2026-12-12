@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { motion, useScroll } from 'motion/react';
-import { Menu, MessageCircle, X } from 'lucide-react';
+import { Menu, MessageCircle, Plus, X } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import PWAInstallButton from './PWAInstallButton';
 import NotificationToggleButton from './NotificationToggleButton';
+
+interface NavbarProps {
+  isAuthorizedOwner?: boolean;
+  onOpenStudioManager?: () => void;
+}
 
 const navLinks = [
   { label: 'About', href: '#about' },
@@ -14,7 +19,7 @@ const navLinks = [
   { label: 'Reviews', href: '#reviews' },
 ];
 
-export default function Navbar() {
+export default function Navbar({ isAuthorizedOwner = false, onOpenStudioManager }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
@@ -125,9 +130,22 @@ export default function Navbar() {
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               <span>Chat on WhatsApp</span>
             </a>
-            <div className="mt-2">
+            <div className="mt-2 space-y-2">
               <PWAInstallButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
               <NotificationToggleButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
+              {onOpenStudioManager && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenStudioManager();
+                  }}
+                  className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{isAuthorizedOwner ? 'Manage Samples' : 'Add Sample Video'}</span>
+                </button>
+              )}
             </div>
           </nav>
         </div>

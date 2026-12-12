@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { PortfolioItem } from '../data/portfolio';
 import { getWhatsAppLink } from '../data/siteConfig';
+import { parseVideoSource } from '../utils/videoUrl';
 
 interface VideoPreviewModalProps {
   item: PortfolioItem | null;
@@ -74,6 +75,8 @@ export default function VideoPreviewModal({
       // If browser blocks unmuted autoplay in modal, user still has native audio controls
     });
   }, [item]);
+
+  const parsedSource = item ? parseVideoSource(item.videoUrl) : null;
 
   const frameSizeClass =
     item?.aspectLabel === '16:9 Widescreen'
@@ -167,16 +170,27 @@ export default function VideoPreviewModal({
                 <div
                   className={`overflow-hidden rounded-xl border border-white/10 bg-black ${frameSizeClass}`}
                 >
-                  <video
-                    ref={modalVideoRef}
-                    key={item.id}
-                    src={item.videoUrl}
-                    controls
-                    autoPlay
-                    muted={false}
-                    playsInline
-                    className="h-full w-full object-contain"
-                  />
+                  {parsedSource?.kind === 'iframe' ? (
+                    <iframe
+                      key={item.id}
+                      src={parsedSource.embedUrl}
+                      title={`${item.title} player`}
+                      className="h-full w-full border-0"
+                      allow="autoplay; encrypted-media"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video
+                      ref={modalVideoRef}
+                      key={item.id}
+                      src={parsedSource?.src || item.videoUrl}
+                      controls
+                      autoPlay
+                      muted={false}
+                      playsInline
+                      className="h-full w-full object-contain"
+                    />
+                  )}
                 </div>
                 <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-zinc-400">
                   <Volume2 className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />

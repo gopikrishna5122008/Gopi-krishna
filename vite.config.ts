@@ -49,7 +49,7 @@ export default defineConfig(() => {
           navigateFallback: null,
           importScripts: ['/sw-notifications.js'],
           globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,woff,woff2}'],
-          globIgnores: ['**/sw.js', '**/sw-notifications.js', '**/workbox-*.js', '**/dev-dist/**'],
+          globIgnores: ['**/sw.js', '**/sw-notifications.js', '**/updates.json', '**/workbox-*.js', '**/dev-dist/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -101,6 +101,23 @@ export default defineConfig(() => {
           navigateFallbackAllowlist: [/^$/],
         },
       }),
+      {
+        name: 'generate-app-updates-manifest',
+        configureServer(server) {
+          server.middlewares.use('/updates.json', (_req, res) => {
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Cache-Control', 'no-store, max-age=0');
+            res.end(buildUpdatesJson());
+          });
+        },
+        generateBundle() {
+          this.emitFile({
+            type: 'asset',
+            fileName: 'updates.json',
+            source: buildUpdatesJson(),
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -134,3 +151,34 @@ export default defineConfig(() => {
     },
   };
 });
+
+function buildUpdatesJson(): string {
+  const rootDir = import.meta.dirname;
+  let update = {
+    id: '2026-12-12-v1',
+    title: 'Portfolio Updated — Gopi Edits',
+    message: 'New sample edits and fresh CapCut showreel updates are live.',
+    url: '/#portfolio',
+  };
+
+  try {
+    const rawUpdate = fs.readFileSync(path.resolve(rootDir, 'src/data/updates.json'), 'utf8');
+    update = {...update, ...JSON.parse(rawUpdate)};
+  } catch {
+    // Fall back to default update object
+  }
+
+  const portfolio: Array<{id: string; title: string}> = [];
+  try {
+    const rawPortfolio = fs.readFileSync(path.resolve(rootDir, 'src/data/portfolio.ts'), 'utf8');
+    const itemRegex = /id:\s*'([^']+)'[\s\S]*?title:\s*'([^']+)'/g;
+    let match: RegExpExecArray | null;
+    while ((match = itemRegex.exec(rawPortfolio)) !== null) {
+      portfolio.push({id: match[1], title: match[2]});
+    }
+  } catch {
+    // Fall back to empty list if file cannot be read
+  }
+
+  return JSON.stringify({update, portfolio}, null, 2);
+}

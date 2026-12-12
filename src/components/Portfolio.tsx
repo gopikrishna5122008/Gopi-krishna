@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ExternalLink, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import {
-  portfolioCategories,
-  portfolioItems,
-  type PortfolioCategory,
-  type PortfolioItem,
-} from '../data/portfolio';
+import { ExternalLink, Maximize2, Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react';
+import type { PortfolioCategory, PortfolioItem } from '../data/portfolio';
+import { parseVideoSource } from '../utils/videoUrl';
 import SectionBackdrop from './SectionBackdrop';
 
 interface PortfolioProps {
+  items: PortfolioItem[];
+  categories: PortfolioCategory[];
+  isAuthorizedOwner?: boolean;
+  onOpenStudioManager?: () => void;
   onOpenProject: (item: PortfolioItem) => void;
 }
 
@@ -109,6 +109,7 @@ function CollageVideoTile({
 
   const sampleHref = item.externalUrl?.trim() || item.videoUrl;
   const linkText = item.linkLabel || (item.externalUrl ? 'Watch reel link' : 'Direct video link');
+  const parsedSource = parseVideoSource(item.videoUrl);
 
   // Lazy-load video metadata only when scrolled near viewport (prevents Android 12 decoder overload)
   useEffect(() => {
@@ -272,40 +273,61 @@ function CollageVideoTile({
     >
       {/* Compact Video Frame */}
       <div className={`relative w-full overflow-hidden bg-black ${aspectClass}`}>
-        <video
-          ref={videoRef}
-          src={item.videoUrl}
-          muted={!isActive || isMuted}
-          loop
-          playsInline
-          preload={isActive ? 'auto' : isNearViewport ? 'metadata' : 'none'}
-          onLoadedMetadata={handleLoadedMetadata}
-          onTimeUpdate={() => {
-            const vid = videoRef.current;
-            if (!vid || !isActive) return;
-            const now = performance.now();
-            if (now - lastUiSyncRef.current < 200) return;
-            lastUiSyncRef.current = now;
-            setCurrentTime(vid.currentTime);
-            if (vid.duration && !duration) setDuration(vid.duration);
-          }}
-          onPlay={() => {
-            if (isActive) setIsPlaying(true);
-          }}
-          onPause={() => {
-            if (isActive) setIsPlaying(false);
-          }}
-          aria-label={`${item.title} sample video`}
-          className={`h-full w-full object-cover transition-transform duration-300 ease-out ${
-            isActive ? 'scale-100' : 'group-hover:scale-[1.03]'
-          }`}
-        />
+        {parsedSource.kind === 'iframe' ? (
+          isActive ? (
+            <iframe
+              src={parsedSource.embedUrl}
+              title={`${item.title} embedded player`}
+              className="h-full w-full border-0"
+              allow="autoplay; encrypted-media"
+              allowFullScreen
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#161822] via-[#0B0C11] to-[#070709] p-4 text-center">
+              <p className="text-[11px] font-medium text-amber-400">
+                {parsedSource.provider === 'drive' ? 'Google Drive Video' : 'YouTube Video'}
+              </p>
+              <p className="mt-1 line-clamp-2 text-xs text-zinc-300">{item.title}</p>
+            </div>
+          )
+        ) : (
+          <video
+            ref={videoRef}
+            src={parsedSource.src}
+            muted={!isActive || isMuted}
+            loop
+            playsInline
+            preload={isActive ? 'auto' : isNearViewport ? 'metadata' : 'none'}
+            onLoadedMetadata={handleLoadedMetadata}
+            onTimeUpdate={() => {
+              const vid = videoRef.current;
+              if (!vid || !isActive) return;
+              const now = performance.now();
+              if (now - lastUiSyncRef.current < 200) return;
+              lastUiSyncRef.current = now;
+              setCurrentTime(vid.currentTime);
+              if (vid.duration && !duration) setDuration(vid.duration);
+            }}
+            onPlay={() => {
+              if (isActive) setIsPlaying(true);
+            }}
+            onPause={() => {
+              if (isActive) setIsPlaying(false);
+            }}
+            aria-label={`${item.title} sample video`}
+            className={`h-full w-full object-cover transition-transform duration-300 ease-out ${
+              isActive ? 'scale-100' : 'group-hover:scale-[1.03]'
+            }`}
+          />
+        )}
 
         {/* Contrast Scrim */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30"
-          aria-hidden="true"
-        />
+        {!(parsedSource.kind === 'iframe' && isActive) && (
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30"
+            aria-hidden="true"
+          />
+        )}
 
         {/* Primary Click Trigger */}
         {!isActive ? (
@@ -339,7 +361,7 @@ function CollageVideoTile({
               </span>
             </div>
           </button>
-        ) : (
+        ) : parsedSource.kind === 'native' ? (
           <button
             type="button"
             onClick={handleTogglePlayPause}
@@ -352,7 +374,7 @@ function CollageVideoTile({
               </span>
             )}
           </button>
-        )}
+        ) : null}
 
         {/* Top-Right Expand Modal Button */}
         <button
@@ -366,7 +388,7 @@ function CollageVideoTile({
         </button>
 
         {/* Compact Active Sound & Scrubber Bar */}
-        {isActive && (
+        {isActive && parsedSource.kind === 'native' && (
           <div
             onClick={(e) => e.stopPropagation()}
             className="absolute right-0 bottom-0 left-0 z-20 bg-gradient-to-t from-black/95 via-black/85 to-transparent px-2.5 pt-6 pb-2.5"
@@ -440,16 +462,28 @@ function CollageVideoTile({
   );
 }
 
-export default function Portfolio({ onOpenProject }: PortfolioProps) {
+export default function Portfolio({
+  items,
+  categories,
+  isAuthorizedOwner = false,
+  onOpenStudioManager,
+  onOpenProject,
+}: PortfolioProps) {
   const [activeCategory, setActiveCategory] = useState<PortfolioCategory>('All');
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (activeCategory !== 'All' && !categories.includes(activeCategory)) {
+      setActiveCategory('All');
+    }
+  }, [activeCategory, categories]);
+
   const filteredItems = useMemo(() => {
     if (activeCategory === 'All') {
-      return portfolioItems;
+      return items;
     }
-    return portfolioItems.filter((item) => item.category === activeCategory);
-  }, [activeCategory]);
+    return items.filter((item) => item.category === activeCategory);
+  }, [activeCategory, items]);
 
   const columnCount = useCompactCollageColumns(filteredItems.length);
 
@@ -514,13 +548,26 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
               Click any sample tile to play with sound right here, expand for the edit breakdown,
               or open its direct sample link below each video.
             </p>
-            <p className="mt-2 font-mono text-xs text-zinc-500 tabular-nums">
-              {filteredItems.length} {filteredItems.length === 1 ? 'sample edit' : 'sample edits'}
-              <span className="mx-2 text-zinc-700" aria-hidden="true">
-                ·
-              </span>
-              <span>Compact mosaic view</span>
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
+              <p className="font-mono text-xs text-zinc-500 tabular-nums">
+                {filteredItems.length} {filteredItems.length === 1 ? 'sample edit' : 'sample edits'}
+                <span className="mx-2 text-zinc-700" aria-hidden="true">
+                  ·
+                </span>
+                <span>Compact mosaic view</span>
+              </p>
+
+              {onOpenStudioManager && (
+                <button
+                  type="button"
+                  onClick={onOpenStudioManager}
+                  className="inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300 transition-colors duration-150 hover:border-amber-400/60 hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAuthorizedOwner ? 'Add / Manage Samples' : 'Add Sample Video'}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Interactive Category Filter Bar */}
@@ -529,7 +576,7 @@ export default function Portfolio({ onOpenProject }: PortfolioProps) {
             aria-label="Filter sample videos by edit style"
             className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#101115] p-1.5"
           >
-            {portfolioCategories.map((category) => {
+            {categories.map((category) => {
               const isSelected = activeCategory === category;
               return (
                 <button

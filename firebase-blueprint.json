@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "SampleVideo": {
+      "title": "SampleVideo",
+      "description": "A CapCut portfolio sample video published by the authorized studio owner.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the sample video edit.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Portfolio filter category such as Event Edits, Intro Edits, or Speed Ramp & Cutout.",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "aspectLabel": {
+          "type": "string",
+          "description": "Aspect ratio preset for the collage frame and modal player.",
+          "enum": [
+            "9:16 Vertical",
+            "4:5 Portrait",
+            "1:1 Square",
+            "16:9 Widescreen"
+          ]
+        },
+        "duration": {
+          "type": "string",
+          "description": "Formatted video duration such as 00:30.",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[0-9]{1,2}:[0-5][0-9]$"
+        },
+        "tools": {
+          "type": "string",
+          "description": "Editing workflow and techniques used.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short edit breakdown description.",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "editingHighlights": {
+          "type": "array",
+          "description": "Up to 8 concise technique highlights for the edit breakdown modal."
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Playable video URL or hosted video link.",
+          "minLength": 5,
+          "maxLength": 500,
+          "pattern": "^(https://|http://|/assets/).+"
+        },
+        "externalUrl": {
+          "type": "string",
+          "description": "Optional external watch link (e.g., Instagram Reel, YouTube Short, or Google Drive).",
+          "minLength": 5,
+          "maxLength": 500,
+          "pattern": "^(https://|http://|/assets/).+"
+        },
+        "linkLabel": {
+          "type": "string",
+          "description": "Optional custom label for the sample link under the tile.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "previewTime": {
+          "type": "number",
+          "description": "Timestamp in seconds for the initial collage preview frame."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authorized publisher.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sample video was published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sample video was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "aspectLabel",
+        "duration",
+        "tools",
+        "summary",
+        "editingHighlights",
+        "videoUrl",
+        "previewTime",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sample_videos/{videoId}": {
+      "schema": {
+        "$ref": "#/entities/SampleVideo"
+      },
+      "description": "Publicly viewable sample video edits; creation, editing, and deletion restricted strictly to verified owner gopikrishna29360@gmail.com."
+    }
+  }
+}

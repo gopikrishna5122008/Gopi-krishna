@@ -5,9 +5,15 @@ import NotificationToggleButton from './NotificationToggleButton';
 
 interface FooterProps {
   onReplayIntro?: () => void;
+  isAuthorizedOwner?: boolean;
+  onOpenStudioManager?: () => void;
 }
 
-export default function Footer({ onReplayIntro }: FooterProps) {
+export default function Footer({
+  onReplayIntro,
+  isAuthorizedOwner = false,
+  onOpenStudioManager,
+}: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
@@ -119,6 +125,15 @@ export default function Footer({ onReplayIntro }: FooterProps) {
                 className="text-zinc-400 underline underline-offset-4 transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 Replay Intro
+              </button>
+            )}
+            {onOpenStudioManager && (
+              <button
+                type="button"
+                onClick={onOpenStudioManager}
+                className="text-zinc-400 underline underline-offset-4 transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                {isAuthorizedOwner ? 'Manage Samples' : 'Add Sample Video'}
               </button>
             )}
             <PWAInstallButton variant="footer" />
