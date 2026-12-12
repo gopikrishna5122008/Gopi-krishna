@@ -97,6 +97,8 @@ function CollageVideoTile({
   const tileRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastUiSyncRef = useRef<number>(0);
+  const isActiveRef = useRef<boolean>(isActive);
+  isActiveRef.current = isActive;
 
   const [isNearViewport, setIsNearViewport] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
@@ -148,8 +150,11 @@ function CollageVideoTile({
     const vid = videoRef.current;
     if (!vid) return;
     setDuration(vid.duration || 0);
-    if (!isActive && !isHovering) {
-      vid.currentTime = item.previewTime;
+    if (!isActiveRef.current && !isHovering) {
+      const safePreview = Number.isFinite(vid.duration)
+        ? Math.min(item.previewTime, Math.max(0, vid.duration - 0.25))
+        : item.previewTime;
+      vid.currentTime = safePreview;
     }
   };
 
@@ -183,6 +188,7 @@ function CollageVideoTile({
   };
 
   const handleActivateWithSound = () => {
+    isActiveRef.current = true;
     setIsNearViewport(true);
     const vid = videoRef.current;
     onActivate(item.id);
@@ -272,7 +278,7 @@ function CollageVideoTile({
           muted={!isActive || isMuted}
           loop
           playsInline
-          preload={isNearViewport || isActive ? 'metadata' : 'none'}
+          preload={isActive ? 'auto' : isNearViewport ? 'metadata' : 'none'}
           onLoadedMetadata={handleLoadedMetadata}
           onTimeUpdate={() => {
             const vid = videoRef.current;

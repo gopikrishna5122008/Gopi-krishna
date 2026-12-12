@@ -106,8 +106,22 @@ export default function SectionBackdrop({ variant }: SectionBackdropProps) {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const isInViewRef = useRef<boolean>(variant === 'hero');
+  const hasInitialSeekRef = useRef<boolean>(false);
   const [shouldPreload, setShouldPreload] = useState(variant === 'hero');
   const config = backdropConfigs[variant];
+
+  const attemptPlay = (vid: HTMLVideoElement) => {
+    if (!isInViewRef.current) return;
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playbackRate = config.playbackRate;
+    if (vid.paused) {
+      vid.play().catch(() => {
+        // Ignore browser autoplay restrictions before user gesture
+      });
+    }
+  };
 
   useEffect(() => {
     if (prefersReducedMotion) return;
@@ -129,12 +143,18 @@ export default function SectionBackdrop({ variant }: SectionBackdropProps) {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
+            isInViewRef.current = true;
             setShouldPreload(true);
+            vid.muted = true;
+            vid.defaultMuted = true;
             vid.playbackRate = config.playbackRate;
-            vid.play().catch(() => {
-              // Ignore browser autoplay restrictions before user gesture
-            });
+            if (vid.paused) {
+              vid.play().catch(() => {
+                // Ignore browser autoplay restrictions before user gesture
+              });
+            }
           } else {
+            isInViewRef.current = false;
             vid.pause();
           }
         }
@@ -170,18 +190,28 @@ export default function SectionBackdrop({ variant }: SectionBackdropProps) {
       <video
         ref={videoRef}
         src={config.videoUrl}
+        autoPlay={shouldPreload}
         muted
         loop
         playsInline
         disablePictureInPicture
         disableRemotePlayback
-        preload={shouldPreload ? 'metadata' : 'none'}
+        preload={shouldPreload ? 'auto' : 'none'}
         onLoadedMetadata={() => {
           const vid = videoRef.current;
-          if (vid) {
-            vid.currentTime = config.startTime;
-            vid.playbackRate = config.playbackRate;
+          if (!vid) return;
+          if (!hasInitialSeekRef.current) {
+            hasInitialSeekRef.current = true;
+            const safeStart = Number.isFinite(vid.duration)
+              ? Math.min(config.startTime, Math.max(0, vid.duration - 0.5))
+              : config.startTime;
+            vid.currentTime = safeStart;
           }
+          attemptPlay(vid);
+        }}
+        onCanPlay={() => {
+          const vid = videoRef.current;
+          if (vid) attemptPlay(vid);
         }}
         className={`h-full w-full object-cover ${config.videoOpacityClass}`}
       />
