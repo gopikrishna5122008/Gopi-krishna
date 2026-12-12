@@ -10,8 +10,17 @@ type PlatformKind = 'ios' | 'android' | 'desktop';
 // Module-level store so buttons mounted later (e.g. mobile menu drawer) never miss beforeinstallprompt
 let sharedDeferredPrompt: BeforeInstallPromptEvent | null = null;
 let sharedInstalled = false;
+let sharedStandalone = false;
 const listeners = new Set<() => void>();
 let initialized = false;
+
+function checkStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
 
 function notifyListeners() {
   listeners.forEach((cb) => cb());
@@ -21,9 +30,18 @@ function initGlobalListeners() {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
 
-  sharedInstalled =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  sharedStandalone = checkStandalone();
+  sharedInstalled = sharedStandalone;
+
+  const standaloneMedia = window.matchMedia('(display-mode: standalone)');
+  const onDisplayModeChange = () => {
+    sharedStandalone = checkStandalone();
+    if (sharedStandalone) {
+      sharedInstalled = true;
+    }
+    notifyListeners();
+  };
+  standaloneMedia.addEventListener('change', onDisplayModeChange);
 
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault();
@@ -86,6 +104,7 @@ export function usePWAInstall() {
   return {
     isInstallable: Boolean(sharedDeferredPrompt),
     isInstalled: sharedInstalled,
+    isStandalone: sharedStandalone,
     isIOS: platform === 'ios',
     platform,
     isInAppBrowser,

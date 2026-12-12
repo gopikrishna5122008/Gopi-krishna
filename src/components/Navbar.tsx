@@ -3,6 +3,7 @@ import { motion, useScroll } from 'motion/react';
 import { Menu, MessageCircle, X } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import PWAInstallButton from './PWAInstallButton';
+import NotificationToggleButton from './NotificationToggleButton';
 
 const navLinks = [
   { label: 'About', href: '#about' },
@@ -126,6 +127,7 @@ export default function Navbar() {
             </a>
             <div className="mt-2">
               <PWAInstallButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
+              <NotificationToggleButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
             </div>
           </nav>
         </div>

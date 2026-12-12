@@ -18,6 +18,7 @@ import Footer from './components/Footer';
 import VideoPreviewModal from './components/VideoPreviewModal';
 import IntroSplash from './components/IntroSplash';
 import OfflineIndicator from './components/OfflineIndicator';
+import InstalledNotificationPrompt from './components/InstalledNotificationPrompt';
 import { portfolioItems, type PortfolioItem } from './data/portfolio';
 
 export default function App() {
@@ -56,6 +57,7 @@ export default function App() {
           onClose={() => setActiveProject(null)}
         />
         <OfflineIndicator />
+        <InstalledNotificationPrompt isIntroOpen={showIntro} />
       </div>
     </MotionConfig>
   );

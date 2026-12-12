@@ -47,8 +47,9 @@ export default defineConfig(() => {
         workbox: {
           cleanupOutdatedCaches: true,
           navigateFallback: null,
+          importScripts: ['/sw-notifications.js'],
           globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,woff,woff2}'],
-          globIgnores: ['**/sw.js', '**/workbox-*.js', '**/dev-dist/**'],
+          globIgnores: ['**/sw.js', '**/sw-notifications.js', '**/workbox-*.js', '**/dev-dist/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {

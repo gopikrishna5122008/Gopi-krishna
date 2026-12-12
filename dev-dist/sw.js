@@ -69,35 +69,36 @@ if (!self.define) {
 }
 define(['./workbox-a6eaec8c'], (function (workbox) { 'use strict';
 
-	self.skipWaiting();
-	workbox.clientsClaim();
-	workbox.registerRoute(({
-	  request,
-	  url
-	}) => request.mode === "navigate" && !/\/[^/?]+\.[^/]+$/.test(url.pathname) && !url.pathname.startsWith("/assets/"), new workbox.NetworkFirst({
-	  "cacheName": "pages-cache",
-	  "networkTimeoutSeconds": 3,
-	  plugins: [new workbox.CacheableResponsePlugin({
-	    statuses: [200]
-	  })]
-	}), 'GET');
-	workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
-	  "cacheName": "google-fonts-cache",
-	  plugins: [new workbox.ExpirationPlugin({
-	    maxEntries: 10,
-	    maxAgeSeconds: 31536000
-	  }), new workbox.CacheableResponsePlugin({
-	    statuses: [0, 200]
-	  })]
-	}), 'GET');
-	workbox.registerRoute(/^https:\/\/fonts\.gstatic\.com\/.*/i, new workbox.CacheFirst({
-	  "cacheName": "gstatic-fonts-cache",
-	  plugins: [new workbox.ExpirationPlugin({
-	    maxEntries: 10,
-	    maxAgeSeconds: 31536000
-	  }), new workbox.CacheableResponsePlugin({
-	    statuses: [0, 200]
-	  })]
-	}), 'GET');
+  importScripts("/sw-notifications.js");
+  self.skipWaiting();
+  workbox.clientsClaim();
+  workbox.registerRoute(({
+    request,
+    url
+  }) => request.mode === "navigate" && !/\/[^/?]+\.[^/]+$/.test(url.pathname) && !url.pathname.startsWith("/assets/"), new workbox.NetworkFirst({
+    "cacheName": "pages-cache",
+    "networkTimeoutSeconds": 3,
+    plugins: [new workbox.CacheableResponsePlugin({
+      statuses: [200]
+    })]
+  }), 'GET');
+  workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
+    "cacheName": "google-fonts-cache",
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 10,
+      maxAgeSeconds: 31536000
+    }), new workbox.CacheableResponsePlugin({
+      statuses: [0, 200]
+    })]
+  }), 'GET');
+  workbox.registerRoute(/^https:\/\/fonts\.gstatic\.com\/.*/i, new workbox.CacheFirst({
+    "cacheName": "gstatic-fonts-cache",
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 10,
+      maxAgeSeconds: 31536000
+    }), new workbox.CacheableResponsePlugin({
+      statuses: [0, 200]
+    })]
+  }), 'GET');
 
 }));
