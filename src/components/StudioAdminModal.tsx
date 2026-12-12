@@ -88,8 +88,24 @@ export default function StudioAdminModal({
     try {
       await onSignIn();
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Google sign-in was cancelled or blocked.';
-      setAuthError(msg);
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setAuthError(
+          `Domain "${host}" is not yet allowlisted in Firebase Authentication. Add "${host}" under Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('Sign-in popup was blocked by your browser. Please allow popups and try again.');
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Sign-in window was closed before completing.');
+      } else {
+        const msg =
+          error instanceof Error ? error.message : 'Google sign-in was cancelled or blocked.';
+        setAuthError(msg);
+      }
     } finally {
       setAuthLoading(false);
     }
