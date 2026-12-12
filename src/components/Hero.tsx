@@ -5,7 +5,6 @@ import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import SectionBackdrop from './SectionBackdrop';
 import TypewriterText from './TypewriterText';
 import PWAInstallButton from './PWAInstallButton';
-import NotificationToggleButton from './NotificationToggleButton';
 
 const studioFacts = [
   { label: 'Experience', value: '1 Year', detail: 'Focused freelance video editing' },
@@ -99,7 +98,6 @@ export default function Hero() {
               </motion.a>
 
               <PWAInstallButton variant="hero" />
-              <NotificationToggleButton variant="hero" />
             </div>
           </motion.div>
 
