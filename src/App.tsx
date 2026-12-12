@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
@@ -23,13 +23,14 @@ import InstalledNotificationPrompt from './components/InstalledNotificationPromp
 import InstalledGoogleSignInPrompt from './components/InstalledGoogleSignInPrompt';
 import StudioAdminModal from './components/StudioAdminModal';
 import { type PortfolioItem } from './data/portfolio';
-import { useSampleVideos } from './hooks/useSampleVideos';
+import { useSampleVideos, type RemoteSampleVideo } from './hooks/useSampleVideos';
 
 export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [selectedService, setSelectedService] = useState<string>('');
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
   const [studioModalOpen, setStudioModalOpen] = useState<boolean>(false);
+  const [editingSample, setEditingSample] = useState<RemoteSampleVideo | null>(null);
   const [notificationPromptVisible, setNotificationPromptVisible] = useState<boolean>(false);
 
   const {
@@ -42,11 +43,29 @@ export default function App() {
     signInOwner,
     signOutOwner,
     addSampleVideo,
+    updateSampleVideo,
     deleteSampleVideo,
   } = useSampleVideos();
 
   const userName = user?.displayName?.trim() || '';
   const userEmail = user?.email?.trim() || '';
+
+  useEffect(() => {
+    if (!isAuthorized) {
+      setStudioModalOpen(false);
+      setEditingSample(null);
+    }
+  }, [isAuthorized]);
+
+  const openAddSampleModal = () => {
+    setEditingSample(null);
+    setStudioModalOpen(true);
+  };
+
+  const openEditSampleModal = (sample: RemoteSampleVideo) => {
+    setEditingSample(sample);
+    setStudioModalOpen(true);
+  };
 
   const handleSelectService = (serviceTitle: string) => {
     setSelectedService(serviceTitle);
@@ -67,7 +86,7 @@ export default function App() {
             isAuthorizedOwner={isAuthorized}
             onSignIn={signInOwner}
             onSignOut={signOutOwner}
-            onOpenStudioManager={() => setStudioModalOpen(true)}
+            onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />
           <main>
             <Hero />
@@ -78,7 +97,8 @@ export default function App() {
               items={allItems}
               categories={categories}
               isAuthorizedOwner={isAuthorized}
-              onOpenStudioManager={() => setStudioModalOpen(true)}
+              onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
+              onEditSample={isAuthorized ? openEditSampleModal : undefined}
               onOpenProject={setActiveProject}
             />
             <WhyChooseMe />
@@ -87,12 +107,16 @@ export default function App() {
               userName={userName}
               userEmail={userEmail}
             />
-            <Reviews userName={userName} userEmail={userEmail} />
+            <Reviews
+              userName={userName}
+              userEmail={userEmail}
+              isAuthorizedOwner={isAuthorized}
+            />
           </main>
           <Footer
             onReplayIntro={() => setShowIntro(true)}
             isAuthorizedOwner={isAuthorized}
-            onOpenStudioManager={() => setStudioModalOpen(true)}
+            onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />
           <VideoPreviewModal
             item={activeProject}
@@ -102,18 +126,25 @@ export default function App() {
             onSelectProject={setActiveProject}
             onClose={() => setActiveProject(null)}
           />
-          <StudioAdminModal
-            isOpen={studioModalOpen}
-            onClose={() => setStudioModalOpen(false)}
-            user={user}
-            authReady={authReady}
-            isAuthorized={isAuthorized}
-            remoteItems={remoteItems}
-            onSignIn={signInOwner}
-            onSignOut={signOutOwner}
-            onAddVideo={addSampleVideo}
-            onDeleteVideo={deleteSampleVideo}
-          />
+          {isAuthorized && (
+            <StudioAdminModal
+              isOpen={studioModalOpen}
+              onClose={() => {
+                setStudioModalOpen(false);
+                setEditingSample(null);
+              }}
+              user={user}
+              authReady={authReady}
+              isAuthorized={isAuthorized}
+              remoteItems={remoteItems}
+              initialEditItem={editingSample}
+              onSignIn={signInOwner}
+              onSignOut={signOutOwner}
+              onAddVideo={addSampleVideo}
+              onUpdateVideo={updateSampleVideo}
+              onDeleteVideo={deleteSampleVideo}
+            />
+          )}
           <OfflineIndicator />
           <InstalledNotificationPrompt
             isIntroOpen={showIntro}

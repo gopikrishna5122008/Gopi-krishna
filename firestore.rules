@@ -26,7 +26,8 @@ service cloud.firestore {
     function isAuthorizedEditor() {
       return isSignedIn() &&
         request.auth.token.email_verified == true &&
-        request.auth.token.email == 'gopikrishna29360@gmail.com';
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'gopikrishna29360@gmail.com';
     }
 
     function isValidOptionalUrl(data, key) {

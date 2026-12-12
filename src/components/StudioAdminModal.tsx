@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
@@ -6,6 +6,7 @@ import {
   ImagePlus,
   LogIn,
   LogOut,
+  Pencil,
   Plus,
   ShieldAlert,
   ShieldCheck,
@@ -24,9 +25,11 @@ interface StudioAdminModalProps {
   authReady: boolean;
   isAuthorized: boolean;
   remoteItems: RemoteSampleVideo[];
+  initialEditItem?: RemoteSampleVideo | null;
   onSignIn: () => Promise<User>;
   onSignOut: () => Promise<void>;
   onAddVideo: (input: NewSampleVideoInput) => Promise<string>;
+  onUpdateVideo: (videoId: string, input: NewSampleVideoInput) => Promise<void>;
   onDeleteVideo: (videoId: string) => Promise<void>;
 }
 
@@ -98,14 +101,17 @@ export default function StudioAdminModal({
   authReady,
   isAuthorized,
   remoteItems,
+  initialEditItem = null,
   onSignIn,
   onSignOut,
   onAddVideo,
+  onUpdateVideo,
   onDeleteVideo,
 }: StudioAdminModalProps) {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Speed Ramp & Cutout');
   const [aspectLabel, setAspectLabel] = useState<PortfolioItem['aspectLabel']>('9:16 Vertical');
@@ -186,6 +192,55 @@ export default function StudioAdminModal({
     }
   };
 
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setCategory('Speed Ramp & Cutout');
+    setAspectLabel('9:16 Vertical');
+    setDuration('00:30');
+    setTools('CapCut · Beat Sync · Transitions');
+    setVideoUrl('');
+    setThumbnailUrl('');
+    setThumbnailError('');
+    setThumbnailPreviewBroken(false);
+    setExternalUrl('');
+    setLinkLabel('Open sample link');
+    setSummary('');
+    setPreviewTime('0');
+    setHighlightsText('Beat-synced velocity cuts\nClean color grading & transitions');
+  };
+
+  const handleStartEdit = (entry: RemoteSampleVideo) => {
+    setFormError('');
+    setFormSuccess('');
+    setEditingId(entry.id);
+    setTitle(entry.title);
+    setCategory(entry.category);
+    setAspectLabel(entry.aspectLabel);
+    setDuration(entry.duration);
+    setTools(entry.tools);
+    setVideoUrl(entry.videoUrl);
+    setThumbnailUrl(entry.thumbnailUrl || '');
+    setThumbnailError('');
+    setThumbnailPreviewBroken(false);
+    setExternalUrl(entry.externalUrl || '');
+    setLinkLabel(entry.linkLabel || 'Open sample link');
+    setPreviewTime(String(entry.previewTime ?? 0));
+    setSummary(entry.summary);
+    setHighlightsText(entry.editingHighlights.join('\n'));
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialEditItem) {
+      handleStartEdit(initialEditItem);
+    } else {
+      setFormError('');
+      setFormSuccess('');
+      resetForm();
+    }
+  }, [isOpen, initialEditItem]);
+
   const handlePublish = async (e: FormEvent) => {
     e.preventDefault();
     setFormError('');
@@ -204,7 +259,7 @@ export default function StudioAdminModal({
         .map((line) => line.trim())
         .filter(Boolean);
 
-      await onAddVideo({
+      const payload: NewSampleVideoInput = {
         title,
         category,
         aspectLabel,
@@ -217,19 +272,19 @@ export default function StudioAdminModal({
         externalUrl: externalUrl.trim() || undefined,
         linkLabel: linkLabel.trim() || undefined,
         previewTime: Number(previewTime) || 0,
-      });
+      };
 
-      setFormSuccess(`Published "${title.trim()}" to the portfolio.`);
-      setTitle('');
-      setVideoUrl('');
-      setThumbnailUrl('');
-      setThumbnailError('');
-      setThumbnailPreviewBroken(false);
-      setExternalUrl('');
-      setSummary('');
-      setPreviewTime('0');
+      if (editingId) {
+        await onUpdateVideo(editingId, payload);
+        setFormSuccess(`Updated "${title.trim()}" successfully.`);
+      } else {
+        await onAddVideo(payload);
+        setFormSuccess(`Published "${title.trim()}" to the portfolio.`);
+      }
+
+      resetForm();
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Failed to publish sample video.';
+      const msg = error instanceof Error ? error.message : 'Failed to save sample video.';
       setFormError(msg);
     } finally {
       setSubmitting(false);
@@ -241,6 +296,9 @@ export default function StudioAdminModal({
     setFormError('');
     try {
       await onDeleteVideo(id);
+      if (editingId === id) {
+        resetForm();
+      }
       setConfirmDeleteId(null);
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Failed to delete sample video.';
@@ -717,14 +775,38 @@ export default function StudioAdminModal({
                       </p>
                     )}
 
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-60"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                      <span>{submitting ? 'Publishing...' : 'Publish Sample Video'}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-60"
+                      >
+                        {editingId ? (
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {submitting
+                            ? editingId
+                              ? 'Saving...'
+                              : 'Publishing...'
+                            : editingId
+                              ? 'Save Changes'
+                              : 'Publish Sample Video'}
+                        </span>
+                      </button>
+
+                      {editingId && (
+                        <button
+                          type="button"
+                          onClick={resetForm}
+                          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:text-white"
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
                   </form>
 
                   {/* Published Cloud Samples List */}
@@ -789,14 +871,24 @@ export default function StudioAdminModal({
                                 </button>
                               </div>
                             ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(entry.id)}
-                                aria-label={`Delete ${entry.title}`}
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition-colors hover:border-red-400/50 hover:text-red-300"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEdit(entry)}
+                                  aria-label={`Edit ${entry.title}`}
+                                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition-colors hover:border-amber-400/50 hover:text-amber-300"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(entry.id)}
+                                  aria-label={`Delete ${entry.title}`}
+                                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition-colors hover:border-red-400/50 hover:text-red-300"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
                             )}
                           </li>
                         ))}

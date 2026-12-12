@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   limit,
   onSnapshot,
@@ -10,6 +11,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   AUTHORIZED_OWNER_EMAIL,
@@ -156,12 +158,7 @@ export function useSampleVideos() {
     await signOut(auth);
   };
 
-  const addSampleVideo = async (input: NewSampleVideoInput): Promise<string> => {
-    const currentUser = auth.currentUser;
-    if (!currentUser || !isAuthorizedUser(currentUser)) {
-      throw new Error('This account is not authorized to add sample videos.');
-    }
-
+  const validateSampleInput = (input: NewSampleVideoInput) => {
     const title = input.title.trim().slice(0, 100);
     const category = input.category.trim().slice(0, 50);
     const duration = input.duration.trim().slice(0, 12);
@@ -205,10 +202,7 @@ export function useSampleVideos() {
       ? Math.max(0, Math.min(3600, Number(input.previewTime)))
       : 0;
 
-    const videoId = slugifyVideoId(title);
-    const docPath = `${COLLECTION_PATH}/${videoId}`;
-
-    const payload: Record<string, unknown> = {
+    return {
       title,
       category,
       aspectLabel: input.aspectLabel,
@@ -217,20 +211,46 @@ export function useSampleVideos() {
       summary,
       editingHighlights: highlights,
       videoUrl,
+      thumbnailUrl,
+      externalUrl,
+      linkLabel,
       previewTime,
+    };
+  };
+
+  const addSampleVideo = async (input: NewSampleVideoInput): Promise<string> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !isAuthorizedUser(currentUser)) {
+      throw new Error('This account is not authorized to add sample videos.');
+    }
+
+    const validated = validateSampleInput(input);
+    const videoId = slugifyVideoId(validated.title);
+    const docPath = `${COLLECTION_PATH}/${videoId}`;
+
+    const payload: Record<string, unknown> = {
+      title: validated.title,
+      category: validated.category,
+      aspectLabel: validated.aspectLabel,
+      duration: validated.duration,
+      tools: validated.tools,
+      summary: validated.summary,
+      editingHighlights: validated.editingHighlights,
+      videoUrl: validated.videoUrl,
+      previewTime: validated.previewTime,
       authorUid: currentUser.uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
 
-    if (thumbnailUrl) {
-      payload.thumbnailUrl = thumbnailUrl;
+    if (validated.thumbnailUrl) {
+      payload.thumbnailUrl = validated.thumbnailUrl;
     }
-    if (externalUrl) {
-      payload.externalUrl = externalUrl;
+    if (validated.externalUrl) {
+      payload.externalUrl = validated.externalUrl;
     }
-    if (linkLabel.length >= 2) {
-      payload.linkLabel = linkLabel;
+    if (validated.linkLabel.length >= 2) {
+      payload.linkLabel = validated.linkLabel;
     }
 
     try {
@@ -238,6 +258,41 @@ export function useSampleVideos() {
       return videoId;
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, docPath);
+    }
+  };
+
+  const updateSampleVideo = async (
+    videoId: string,
+    input: NewSampleVideoInput
+  ): Promise<void> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !isAuthorizedUser(currentUser)) {
+      throw new Error('This account is not authorized to edit sample videos.');
+    }
+
+    const validated = validateSampleInput(input);
+    const docPath = `${COLLECTION_PATH}/${videoId}`;
+
+    const payload: Record<string, unknown> = {
+      title: validated.title,
+      category: validated.category,
+      aspectLabel: validated.aspectLabel,
+      duration: validated.duration,
+      tools: validated.tools,
+      summary: validated.summary,
+      editingHighlights: validated.editingHighlights,
+      videoUrl: validated.videoUrl,
+      previewTime: validated.previewTime,
+      thumbnailUrl: validated.thumbnailUrl ? validated.thumbnailUrl : deleteField(),
+      externalUrl: validated.externalUrl ? validated.externalUrl : deleteField(),
+      linkLabel: validated.linkLabel.length >= 2 ? validated.linkLabel : deleteField(),
+      updatedAt: serverTimestamp(),
+    };
+
+    try {
+      await updateDoc(doc(db, COLLECTION_PATH, videoId), payload);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, docPath);
     }
   };
 
@@ -265,6 +320,7 @@ export function useSampleVideos() {
     signInOwner,
     signOutOwner,
     addSampleVideo,
+    updateSampleVideo,
     deleteSampleVideo,
   };
 }

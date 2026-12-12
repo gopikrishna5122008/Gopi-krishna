@@ -236,7 +236,7 @@ export default function Navbar({
                         className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-amber-300 transition-colors hover:bg-white/5"
                       >
                         <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Manage Samples</span>
+                        <span>Add Sample Video</span>
                       </button>
                     )}
 
@@ -380,7 +380,7 @@ export default function Navbar({
               <PWAInstallButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
               <NotificationToggleButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
 
-              {onOpenStudioManager && (!user || isAuthorizedOwner) && (
+              {isAuthorizedOwner && onOpenStudioManager && (
                 <button
                   type="button"
                   onClick={() => {
@@ -390,7 +390,7 @@ export default function Navbar({
                   className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                 >
                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{isAuthorizedOwner ? 'Manage Samples' : 'Add Sample Video'}</span>
+                  <span>Add Sample Video</span>
                 </button>
               )}
             </div>

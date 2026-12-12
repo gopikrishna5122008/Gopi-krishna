@@ -127,13 +127,13 @@ export default function Footer({
                 Replay Intro
               </button>
             )}
-            {onOpenStudioManager && (
+            {isAuthorizedOwner && onOpenStudioManager && (
               <button
                 type="button"
                 onClick={onOpenStudioManager}
                 className="text-zinc-400 underline underline-offset-4 transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
-                {isAuthorizedOwner ? 'Manage Samples' : 'Add Sample Video'}
+                Add Sample Video
               </button>
             )}
             <PWAInstallButton variant="footer" />

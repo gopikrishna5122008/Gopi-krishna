@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ExternalLink, Maximize2, Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react';
+import { ExternalLink, Maximize2, Pause, Pencil, Play, Plus, Volume2, VolumeX } from 'lucide-react';
 import type { PortfolioCategory, PortfolioItem } from '../data/portfolio';
+import type { RemoteSampleVideo } from '../hooks/useSampleVideos';
 import { parseVideoSource, resolveThumbnailUrl } from '../utils/videoUrl';
 import SectionBackdrop from './SectionBackdrop';
 
@@ -10,6 +11,7 @@ interface PortfolioProps {
   categories: PortfolioCategory[];
   isAuthorizedOwner?: boolean;
   onOpenStudioManager?: () => void;
+  onEditSample?: (item: RemoteSampleVideo) => void;
   onOpenProject: (item: PortfolioItem) => void;
 }
 
@@ -80,9 +82,11 @@ interface CollageVideoTileProps {
   index: number;
   aspectClass: string;
   isActive: boolean;
+  isAuthorizedOwner?: boolean;
   onActivate: (id: string) => void;
   onDeactivate: () => void;
   onOpenModal: (item: PortfolioItem) => void;
+  onEditSample?: (item: RemoteSampleVideo) => void;
 }
 
 function CollageVideoTile({
@@ -90,9 +94,11 @@ function CollageVideoTile({
   index,
   aspectClass,
   isActive,
+  isAuthorizedOwner = false,
   onActivate,
   onDeactivate,
   onOpenModal,
+  onEditSample,
 }: CollageVideoTileProps) {
   const tileRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -474,6 +480,17 @@ function CollageVideoTile({
           <h3 className="truncate font-display text-xs font-semibold text-white sm:text-sm">
             {item.title}
           </h3>
+          {isAuthorizedOwner && onEditSample && Boolean('isRemote' in item && item.isRemote) && (
+            <button
+              type="button"
+              onClick={() => onEditSample(item as RemoteSampleVideo)}
+              aria-label={`Edit ${item.title}`}
+              title="Edit or delete sample"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/5 text-zinc-300 transition-colors hover:border-amber-400/60 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <Pencil className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
         </div>
         <a
           href={sampleHref}
@@ -494,6 +511,7 @@ export default function Portfolio({
   categories,
   isAuthorizedOwner = false,
   onOpenStudioManager,
+  onEditSample,
   onOpenProject,
 }: PortfolioProps) {
   const [activeCategory, setActiveCategory] = useState<PortfolioCategory>('All');
@@ -584,14 +602,14 @@ export default function Portfolio({
                 <span>Compact mosaic view</span>
               </p>
 
-              {onOpenStudioManager && (
+              {isAuthorizedOwner && onOpenStudioManager && (
                 <button
                   type="button"
                   onClick={onOpenStudioManager}
                   className="inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300 transition-colors duration-150 hover:border-amber-400/60 hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{isAuthorizedOwner ? 'Add / Manage Samples' : 'Add Sample Video'}</span>
+                  <span>Add Sample Video</span>
                 </button>
               )}
             </div>
@@ -657,9 +675,11 @@ export default function Portfolio({
                         index={index}
                         aspectClass={aspectClass}
                         isActive={activeVideoId === item.id}
+                        isAuthorizedOwner={isAuthorizedOwner}
                         onActivate={(id) => setActiveVideoId(id)}
                         onDeactivate={() => setActiveVideoId(null)}
                         onOpenModal={onOpenProject}
+                        onEditSample={onEditSample}
                       />
                     ))}
                   </div>

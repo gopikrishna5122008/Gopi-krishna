@@ -82,9 +82,14 @@ function RequiredMark() {
 interface ReviewsProps {
   userName?: string;
   userEmail?: string;
+  isAuthorizedOwner?: boolean;
 }
 
-export default function Reviews({ userName = '', userEmail = '' }: ReviewsProps) {
+export default function Reviews({
+  userName = '',
+  userEmail = '',
+  isAuthorizedOwner = false,
+}: ReviewsProps) {
   const [reviews, setReviews] = useState<ClientReview[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -293,6 +298,7 @@ export default function Reviews({ userName = '', userEmail = '' }: ReviewsProps)
   };
 
   const handleDeleteReview = async (id: string) => {
+    if (!isAuthorizedOwner) return;
     setReviews((prev) => prev.filter((item) => item.id !== id));
     if (videoUrls[id]) {
       URL.revokeObjectURL(videoUrls[id]);
@@ -773,14 +779,16 @@ export default function Reviews({ userName = '', userEmail = '' }: ReviewsProps)
                             </p>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteReview(item.id)}
-                            aria-label={`Delete review by ${item.name}`}
-                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-500 transition-colors hover:border-rose-500/40 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
+                          {isAuthorizedOwner && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteReview(item.id)}
+                              aria-label={`Delete review by ${item.name}`}
+                              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-500 transition-colors hover:border-rose-500/40 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          )}
                         </div>
 
                         <p className="mt-4 text-sm leading-relaxed text-zinc-300">
