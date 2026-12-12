@@ -21,6 +21,8 @@ import TypewriterText from './TypewriterText';
 
 interface ContactProps {
   selectedService: string;
+  userName?: string;
+  userEmail?: string;
 }
 
 interface FormState {
@@ -32,10 +34,14 @@ interface FormState {
   details: string;
 }
 
-export default function Contact({ selectedService }: ContactProps) {
+export default function Contact({
+  selectedService,
+  userName = '',
+  userEmail = '',
+}: ContactProps) {
   const [form, setForm] = useState<FormState>({
-    name: '',
-    contact: '',
+    name: userName,
+    contact: userEmail,
     service: selectedService || servicesList[0].title,
     format: '9:16 Vertical (Reels / Shorts)',
     budget: 'Starter Package (From ₹100)',
@@ -52,6 +58,15 @@ export default function Contact({ selectedService }: ContactProps) {
       setSubmitted(false);
     }
   }, [selectedService]);
+
+  useEffect(() => {
+    if (!userName && !userEmail) return;
+    setForm((prev) => ({
+      ...prev,
+      name: prev.name.trim() ? prev.name : userName,
+      contact: prev.contact.trim() ? prev.contact : userEmail,
+    }));
+  }, [userName, userEmail]);
 
   const handleCopyPhone = async () => {
     try {
@@ -387,6 +402,12 @@ export default function Contact({ selectedService }: ContactProps) {
                       <p className="mt-1 text-xs text-zinc-400">
                         Fill in your video requirements and get an affordable custom quote.
                       </p>
+                      {(userName || userEmail) && (
+                        <p className="mt-1.5 text-[11px] text-amber-300">
+                          Signed in as {userName || userEmail}
+                          {userName && userEmail ? ` (${userEmail})` : ''}
+                        </p>
+                      )}
                     </div>
 
                     {error && (

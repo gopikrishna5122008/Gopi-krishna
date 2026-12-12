@@ -1,21 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { usePWANotifications } from '../hooks/usePWANotifications';
 
 interface InstalledNotificationPromptProps {
   isIntroOpen: boolean;
+  onVisibilityChange?: (visible: boolean) => void;
 }
 
 export default function InstalledNotificationPrompt({
   isIntroOpen,
+  onVisibilityChange,
 }: InstalledNotificationPromptProps) {
   const { isStandalone } = usePWAInstall();
   const { permission, isSupported, isRequesting, enableNotifications } = usePWANotifications();
   const [dismissed, setDismissed] = useState(false);
 
+  const isVisible =
+    isStandalone && isSupported && permission === 'default' && !isIntroOpen && !dismissed;
+
+  useEffect(() => {
+    onVisibilityChange?.(isVisible);
+  }, [isVisible, onVisibilityChange]);
+
   // Only prompt when running inside the installed standalone app with permission still pending
-  if (!isStandalone || !isSupported || permission !== 'default' || isIntroOpen || dismissed) {
+  if (!isVisible) {
     return null;
   }
 

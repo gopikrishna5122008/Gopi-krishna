@@ -20,6 +20,7 @@ import VideoPreviewModal from './components/VideoPreviewModal';
 import IntroSplash from './components/IntroSplash';
 import OfflineIndicator from './components/OfflineIndicator';
 import InstalledNotificationPrompt from './components/InstalledNotificationPrompt';
+import InstalledGoogleSignInPrompt from './components/InstalledGoogleSignInPrompt';
 import StudioAdminModal from './components/StudioAdminModal';
 import { type PortfolioItem } from './data/portfolio';
 import { useSampleVideos } from './hooks/useSampleVideos';
@@ -29,6 +30,7 @@ export default function App() {
   const [selectedService, setSelectedService] = useState<string>('');
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
   const [studioModalOpen, setStudioModalOpen] = useState<boolean>(false);
+  const [notificationPromptVisible, setNotificationPromptVisible] = useState<boolean>(false);
 
   const {
     user,
@@ -42,6 +44,9 @@ export default function App() {
     addSampleVideo,
     deleteSampleVideo,
   } = useSampleVideos();
+
+  const userName = user?.displayName?.trim() || '';
+  const userEmail = user?.email?.trim() || '';
 
   const handleSelectService = (serviceTitle: string) => {
     setSelectedService(serviceTitle);
@@ -57,7 +62,11 @@ export default function App() {
         <div className="studio-ambient-bg min-h-screen bg-[#070709] text-[#F4F4F6]">
           <IntroSplash isOpen={showIntro} onComplete={() => setShowIntro(false)} />
           <Navbar
+            user={user}
+            authReady={authReady}
             isAuthorizedOwner={isAuthorized}
+            onSignIn={signInOwner}
+            onSignOut={signOutOwner}
             onOpenStudioManager={() => setStudioModalOpen(true)}
           />
           <main>
@@ -73,8 +82,12 @@ export default function App() {
               onOpenProject={setActiveProject}
             />
             <WhyChooseMe />
-            <Contact selectedService={selectedService} />
-            <Reviews />
+            <Contact
+              selectedService={selectedService}
+              userName={userName}
+              userEmail={userEmail}
+            />
+            <Reviews userName={userName} userEmail={userEmail} />
           </main>
           <Footer
             onReplayIntro={() => setShowIntro(true)}
@@ -84,6 +97,8 @@ export default function App() {
           <VideoPreviewModal
             item={activeProject}
             items={allItems}
+            userName={userName}
+            userEmail={userEmail}
             onSelectProject={setActiveProject}
             onClose={() => setActiveProject(null)}
           />
@@ -100,7 +115,17 @@ export default function App() {
             onDeleteVideo={deleteSampleVideo}
           />
           <OfflineIndicator />
-          <InstalledNotificationPrompt isIntroOpen={showIntro} />
+          <InstalledNotificationPrompt
+            isIntroOpen={showIntro}
+            onVisibilityChange={setNotificationPromptVisible}
+          />
+          <InstalledGoogleSignInPrompt
+            isIntroOpen={showIntro}
+            user={user}
+            authReady={authReady}
+            hasActiveNotificationPrompt={notificationPromptVisible}
+            onSignIn={signInOwner}
+          />
         </div>
       </MotionConfig>
     </ErrorBoundary>

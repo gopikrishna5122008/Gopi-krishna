@@ -79,7 +79,12 @@ function RequiredMark() {
   );
 }
 
-export default function Reviews() {
+interface ReviewsProps {
+  userName?: string;
+  userEmail?: string;
+}
+
+export default function Reviews({ userName = '', userEmail = '' }: ReviewsProps) {
   const [reviews, setReviews] = useState<ClientReview[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -95,12 +100,21 @@ export default function Reviews() {
   const [videoUrls, setVideoUrls] = useState<Record<string, string>>({});
   const [filterMode, setFilterMode] = useState<'all' | 'videos'>('all');
 
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState(userName);
+  const [email, setEmail] = useState(userEmail);
   const [service, setService] = useState('');
   const [rating, setRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [comment, setComment] = useState('');
+
+  useEffect(() => {
+    if (userName) {
+      setName((prev) => (prev.trim() ? prev : userName));
+    }
+    if (userEmail) {
+      setEmail((prev) => (prev.trim() ? prev : userEmail));
+    }
+  }, [userName, userEmail]);
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>('');
@@ -267,8 +281,8 @@ export default function Reviews() {
     };
 
     setReviews((prev) => [newReview, ...prev]);
-    setName('');
-    setEmail('');
+    setName(userName);
+    setEmail(userEmail);
     setService('');
     setComment('');
     setRating(5);

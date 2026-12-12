@@ -16,6 +16,8 @@ import { parseVideoSource } from '../utils/videoUrl';
 interface VideoPreviewModalProps {
   item: PortfolioItem | null;
   items?: PortfolioItem[];
+  userName?: string;
+  userEmail?: string;
   onSelectProject?: (item: PortfolioItem) => void;
   onClose: () => void;
 }
@@ -23,6 +25,8 @@ interface VideoPreviewModalProps {
 export default function VideoPreviewModal({
   item,
   items = [],
+  userName = '',
+  userEmail = '',
   onSelectProject,
   onClose,
 }: VideoPreviewModalProps) {
@@ -239,7 +243,9 @@ export default function VideoPreviewModal({
 
                   <a
                     href={getWhatsAppLink(
-                      `Hi Gopi krishna, I watched your "${item.title}" edit and would like a similar video.`
+                      userName
+                        ? `Hi Gopi krishna, I'm ${userName}${userEmail ? ` (${userEmail})` : ''}. I watched your "${item.title}" edit and would like a similar video.`
+                        : `Hi Gopi krishna, I watched your "${item.title}" edit and would like a similar video.`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
