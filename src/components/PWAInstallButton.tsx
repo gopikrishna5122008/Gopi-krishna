@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Share, Smartphone, X } from 'lucide-react';
+import { Download, MoreVertical, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -11,20 +11,23 @@ export default function PWAInstallButton({
   variant = 'hero',
   onAfterAction,
 }: PWAInstallButtonProps) {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const { isInstallable, isInstalled, isIOS, platform, isInAppBrowser, install } = usePWAInstall();
+  const [showGuide, setShowGuide] = useState(false);
 
-  if (isInstalled || (!isInstallable && !isIOS)) {
+  // Only hide the install button when already launched as an installed standalone app
+  if (isInstalled) {
     return null;
   }
 
   const handleInstallClick = async () => {
     if (isInstallable) {
-      await install();
-      onAfterAction?.();
-    } else if (isIOS) {
-      setShowIOSGuide(true);
+      const accepted = await install();
+      if (accepted) {
+        onAfterAction?.();
+      }
+      return;
     }
+    setShowGuide(true);
   };
 
   const buttonClassName =
@@ -40,7 +43,7 @@ export default function PWAInstallButton({
         {isIOS && !isInstallable ? (
           <>
             <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Install on iPhone</span>
+            <span>Install App</span>
           </>
         ) : (
           <>
@@ -50,13 +53,13 @@ export default function PWAInstallButton({
         )}
       </button>
 
-      {showIOSGuide && (
+      {showGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="ios-install-title"
-          onClick={() => setShowIOSGuide(false)}
+          aria-labelledby="pwa-install-guide-title"
+          onClick={() => setShowGuide(false)}
         >
           <div
             className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#0E0F14] p-6 shadow-2xl"
@@ -64,17 +67,21 @@ export default function PWAInstallButton({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-medium text-amber-400">iOS Home Screen Install</p>
+                <p className="text-xs font-medium text-amber-400">Install App</p>
                 <h3
-                  id="ios-install-title"
+                  id="pwa-install-guide-title"
                   className="mt-1 font-display text-lg font-bold text-white"
                 >
-                  Install on iPhone / iPad
+                  {isIOS
+                    ? 'Install on iPhone / iPad'
+                    : platform === 'android'
+                      ? 'Install on Android'
+                      : 'Install on Your Device'}
                 </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setShowIOSGuide(false)}
+                onClick={() => setShowGuide(false)}
                 aria-label="Close installation guide"
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition-colors hover:text-white"
               >
@@ -82,36 +89,94 @@ export default function PWAInstallButton({
               </button>
             </div>
 
-            <ol className="mt-4 space-y-3 text-sm text-zinc-300">
-              <li className="flex items-start gap-2.5">
-                <span className="font-mono text-xs font-semibold text-amber-400">1.</span>
-                <span>
-                  Open this site in <strong>Safari</strong> and tap the{' '}
-                  <span className="inline-flex items-center gap-1 font-semibold text-white">
-                    <Share className="inline h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                    Share
-                  </span>{' '}
-                  button in the toolbar.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="font-mono text-xs font-semibold text-amber-400">2.</span>
-                <span>
-                  Scroll down and tap <strong className="text-white">Add to Home Screen</strong>.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="font-mono text-xs font-semibold text-amber-400">3.</span>
-                <span>
-                  Tap <strong className="text-white">Add</strong> to launch full-screen from your
-                  home screen.
-                </span>
-              </li>
-            </ol>
+            {isInAppBrowser && (
+              <p className="mt-3 rounded-lg border border-amber-400/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+                You are viewing inside an in-app browser (like WhatsApp or Instagram). Open this
+                page in <strong>Chrome</strong> or <strong>Safari</strong> first to install.
+              </p>
+            )}
+
+            {isIOS ? (
+              <ol className="mt-4 space-y-3 text-sm text-zinc-300">
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">1.</span>
+                  <span>
+                    Open this site in <strong>Safari</strong> and tap the{' '}
+                    <span className="inline-flex items-center gap-1 font-semibold text-white">
+                      <Share className="inline h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                      Share
+                    </span>{' '}
+                    button in the toolbar.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">2.</span>
+                  <span>
+                    Scroll down and tap <strong className="text-white">Add to Home Screen</strong>.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">3.</span>
+                  <span>
+                    Tap <strong className="text-white">Add</strong> to launch full-screen from your
+                    home screen.
+                  </span>
+                </li>
+              </ol>
+            ) : platform === 'android' ? (
+              <ol className="mt-4 space-y-3 text-sm text-zinc-300">
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">1.</span>
+                  <span>
+                    Make sure the page is open in <strong>Google Chrome</strong> (not inside
+                    WhatsApp/Instagram preview).
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">2.</span>
+                  <span>
+                    Tap the{' '}
+                    <span className="inline-flex items-center gap-0.5 font-semibold text-white">
+                      <MoreVertical className="inline h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                      menu
+                    </span>{' '}
+                    in the top-right corner.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">3.</span>
+                  <span>
+                    Tap <strong className="text-white">Install app</strong> or{' '}
+                    <strong className="text-white">Add to Home screen</strong>.
+                  </span>
+                </li>
+              </ol>
+            ) : (
+              <ol className="mt-4 space-y-3 text-sm text-zinc-300">
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">1.</span>
+                  <span>
+                    Open this page in <strong>Chrome</strong> or <strong>Edge</strong> (or{' '}
+                    <strong>Safari</strong> on Mac).
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-amber-400">2.</span>
+                  <span>
+                    Click the <strong className="text-white">Install</strong> icon in the right side
+                    of the address bar, or open the browser menu →{' '}
+                    <strong className="text-white">Install app</strong>.
+                  </span>
+                </li>
+              </ol>
+            )}
 
             <button
               type="button"
-              onClick={() => setShowIOSGuide(false)}
+              onClick={() => {
+                setShowGuide(false);
+                onAfterAction?.();
+              }}
               className="mt-6 min-h-11 w-full rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
             >
               Got it
