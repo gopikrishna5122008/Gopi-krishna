@@ -1,12 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll } from 'motion/react';
-import { Menu, MessageCircle, Plus, Settings, X } from 'lucide-react';
+import {
+  ChevronDown,
+  LogIn,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Plus,
+  Settings,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import PWAInstallButton from './PWAInstallButton';
 
 interface NavbarProps {
+  user?: User | null;
+  authReady?: boolean;
   isAuthorizedOwner?: boolean;
   onOpenSettings?: () => void;
+  onSignIn?: () => Promise<User>;
+  onSignOut?: () => Promise<void>;
   onOpenStudioManager?: () => void;
 }
 
@@ -20,15 +35,93 @@ const navLinks = [
 ];
 
 export default function Navbar({
+  user = null,
+  authReady = true,
   isAuthorizedOwner = false,
   onOpenSettings,
+  onSignIn,
+  onSignOut,
   onOpenStudioManager,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState('');
 
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll();
   const showCustomLogo = Boolean(siteConfig.logoUrl) && !logoError;
+  const showUserAvatar = Boolean(user?.photoURL) && !avatarError;
+
+  useEffect(() => {
+    setAvatarError(false);
+    setAuthError('');
+    if (!user) {
+      setAccountMenuOpen(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+
+    const handleOutside = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [accountMenuOpen]);
+
+  const handleGoogleSignIn = async () => {
+    if (!onSignIn || signingIn) return;
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      await onSignIn();
+      setMobileOpen(false);
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user') {
+        setAuthError('');
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('Popup blocked. Please allow popups for Google sign-in.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError('Google sign-in is not authorized for this domain yet.');
+      } else {
+        setAuthError('Could not complete Google sign-in. Try again.');
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!onSignOut) return;
+    setAuthError('');
+    setAccountMenuOpen(false);
+    setMobileOpen(false);
+    await onSignOut();
+  };
+
+  const displayName = user?.displayName?.trim() || 'Signed-in User';
+  const shortName = displayName.split(/\s+/)[0] || 'Account';
+  const displayEmail = user?.email?.trim() || '';
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070709]/95">
@@ -58,7 +151,7 @@ export default function Navbar({
           <span>{siteConfig.shortBrand}</span>
         </a>
 
-        {/* Zone 2: Concise Single-Line Navigation Links */}
+        {/* Zone 2: Concise Single-Line Menu Bar */}
         <nav className="hidden items-center gap-4 lg:flex xl:gap-6" aria-label="Primary Navigation">
           {navLinks.map((link) => (
             <a
@@ -73,6 +166,7 @@ export default function Navbar({
               />
             </a>
           ))}
+
           {onOpenSettings && (
             <button
               type="button"
@@ -86,6 +180,113 @@ export default function Navbar({
                 aria-hidden="true"
               />
             </button>
+          )}
+
+          {authReady && onSignIn && (
+            <div ref={accountMenuRef} className="relative shrink-0">
+              {user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((prev) => !prev)}
+                    aria-expanded={accountMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label={`Account menu for ${displayName}`}
+                    className="group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-sm font-medium text-amber-300 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                  >
+                    {showUserAvatar ? (
+                      <img
+                        src={user.photoURL!}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarError(true)}
+                        className="h-5 w-5 shrink-0 rounded-full border border-amber-400/50 object-cover"
+                      />
+                    ) : (
+                      <UserIcon className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                    )}
+                    <span className="max-w-[96px] truncate">{shortName}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+                        accountMenuOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {accountMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Account options"
+                      className="absolute right-0 mt-2 w-64 rounded-xl border border-white/15 bg-[#0E0F14] p-3 shadow-2xl"
+                    >
+                      <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+                        {showUserAvatar ? (
+                          <img
+                            src={user.photoURL!}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            onError={() => setAvatarError(true)}
+                            className="h-9 w-9 shrink-0 rounded-lg border border-white/15 object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-500/10 text-amber-400">
+                            <UserIcon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-white">{displayName}</p>
+                          {displayEmail && (
+                            <p className="truncate text-[11px] text-zinc-400">{displayEmail}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 space-y-1.5">
+                        {isAuthorizedOwner && onOpenStudioManager && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              onOpenStudioManager();
+                            }}
+                            className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-amber-300 transition-colors hover:bg-white/5"
+                          >
+                            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Add Sample Video</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={handleSignOut}
+                          className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-300 transition-colors hover:bg-white/5 hover:text-white"
+                        >
+                          <LogOut className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={signingIn}
+                  className="group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
+                >
+                  <LogIn className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  <span>{signingIn ? 'Signing in...' : 'Sign In'}</span>
+                  <span
+                    className="pointer-events-none absolute right-0 -bottom-0.5 left-0 h-px origin-left scale-x-0 bg-amber-400 transition-transform duration-200 group-hover:scale-x-100"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
           )}
         </nav>
 
@@ -115,6 +316,20 @@ export default function Navbar({
           </button>
         </div>
       </div>
+
+      {/* Inline Auth Notice (if sign-in fails from desktop menu bar) */}
+      {authError && !mobileOpen && (
+        <div className="border-t border-amber-400/20 bg-[#12141B] px-4 py-2 text-center text-xs text-amber-200">
+          <span>{authError}</span>
+          <button
+            type="button"
+            onClick={() => setAuthError('')}
+            className="ml-3 text-zinc-400 underline hover:text-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Scroll Timeline Playhead Bar */}
       <motion.div
@@ -149,6 +364,56 @@ export default function Navbar({
             </a>
 
             <div className="mt-2 space-y-2">
+              {authReady && onSignIn && (
+                user ? (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#14161D] px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {showUserAvatar ? (
+                        <img
+                          src={user.photoURL!}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onError={() => setAvatarError(true)}
+                          className="h-8 w-8 shrink-0 rounded-md border border-white/15 object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-amber-400/30 bg-amber-500/10 text-amber-400">
+                          <UserIcon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-white">{displayName}</p>
+                        {displayEmail && (
+                          <p className="truncate text-[11px] text-zinc-400">{displayEmail}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      aria-label="Sign out"
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/30 hover:text-white"
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={signingIn}
+                    className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-amber-400/60 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
+                  >
+                    <LogIn className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                    <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
+                  </button>
+                )
+              )}
+
+              {authError && <p className="px-1 text-xs text-amber-300">{authError}</p>}
+
               <PWAInstallButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
 
               {onOpenSettings && (

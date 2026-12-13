@@ -89,8 +89,12 @@ export default function App() {
           <LightThemeMotionLayer theme={theme} />
           <IntroSplash isOpen={showIntro} onComplete={() => setShowIntro(false)} />
           <Navbar
+            user={!isStandalone ? user : null}
+            authReady={authReady}
             isAuthorizedOwner={isAuthorized}
             onOpenSettings={isStandalone ? () => setSettingsModalOpen(true) : undefined}
+            onSignIn={!isStandalone ? signInOwner : undefined}
+            onSignOut={!isStandalone ? signOutOwner : undefined}
             onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />
           <main className="relative">
