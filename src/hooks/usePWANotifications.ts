@@ -3,14 +3,49 @@ import { useEffect, useState } from 'react';
 export type AppNotificationPermission = NotificationPermission | 'unsupported';
 
 const NOTIFICATION_PREF_KEY = 'gk_app_notifications_enabled';
+const SEEN_REVIEWS_KEY = 'gk_seen_review_ids_v1';
 const UPDATE_STATE_CACHE = 'gopi-edits-update-state';
 const UPDATE_STATE_KEY = '/_update_state.json';
+const NOTIF_PREF_CACHE_KEY = '/_notification_pref.json';
 const PERIODIC_SYNC_TAG = 'gopi-edits-updates';
 
 let sharedPermission: AppNotificationPermission = 'unsupported';
+let sharedEnabled = true;
 let sharedRequesting = false;
 let initialized = false;
 const listeners = new Set<() => void>();
+
+function readStoredNotificationEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(NOTIFICATION_PREF_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+async function persistNotificationPreference(enabled: boolean) {
+  sharedEnabled = enabled;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(NOTIFICATION_PREF_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage quota errors
+  }
+  if ('caches' in window) {
+    try {
+      const cache = await caches.open(UPDATE_STATE_CACHE);
+      await cache.put(
+        NOTIF_PREF_CACHE_KEY,
+        new Response(JSON.stringify({ enabled, updatedAt: Date.now() }), {
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    } catch {
+      // Ignore cache write errors
+    }
+  }
+}
 
 function isRunningStandalone(): boolean {
   if (typeof window === 'undefined') return false;
@@ -104,6 +139,7 @@ function initNotificationObserver() {
   initialized = true;
 
   sharedPermission = getCurrentPermission();
+  sharedEnabled = readStoredNotificationEnabled();
 
   if ('permissions' in navigator && typeof navigator.permissions.query === 'function') {
     navigator.permissions
@@ -111,13 +147,7 @@ function initNotificationObserver() {
       .then((status) => {
         const sync = () => {
           sharedPermission = getCurrentPermission();
-          if (sharedPermission === 'granted') {
-            try {
-              localStorage.setItem(NOTIFICATION_PREF_KEY, 'true');
-            } catch {
-              // Ignore storage quota errors
-            }
-          }
+          sharedEnabled = readStoredNotificationEnabled();
           notifyAll();
         };
         sync();
@@ -128,7 +158,7 @@ function initNotificationObserver() {
       });
   }
 
-  if (isRunningStandalone() && sharedPermission === 'granted') {
+  if (isRunningStandalone() && sharedPermission === 'granted' && sharedEnabled) {
     registerPeriodicUpdateSync();
     checkUpdatesInStandaloneApp();
   }
@@ -183,6 +213,7 @@ export async function notifyNewSampleVideosIfEnabled(
   remoteVideos: Array<{ id: string; title: string }>
 ): Promise<void> {
   if (typeof window === 'undefined' || !isRunningStandalone()) return;
+  if (!readStoredNotificationEnabled()) return;
   if (getCurrentPermission() !== 'granted' || !('caches' in window)) return;
   if (remoteVideos.length === 0) return;
 
@@ -235,6 +266,65 @@ export async function notifyNewSampleVideosIfEnabled(
     );
   } catch {
     // Ignore transient cache or notification errors
+  }
+}
+
+export async function notifyNewReviewsIfEnabled(
+  reviews: Array<{ id: string; name: string; rating: number; service: string; comment: string }>
+): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  try {
+    const rawSeen = window.localStorage.getItem(SEEN_REVIEWS_KEY);
+    if (rawSeen === null) {
+      // First load seeds existing review IDs silently so historical reviews don't trigger alerts
+      const initialIds = reviews.map((r) => r.id);
+      window.localStorage.setItem(SEEN_REVIEWS_KEY, JSON.stringify(initialIds));
+      return;
+    }
+
+    let seenIds: string[] = [];
+    try {
+      const parsed = JSON.parse(rawSeen);
+      if (Array.isArray(parsed)) {
+        seenIds = parsed.map((id) => String(id));
+      }
+    } catch {
+      seenIds = [];
+    }
+
+    const newReviews = reviews.filter((r) => !seenIds.includes(r.id));
+    if (newReviews.length === 0) return;
+
+    const mergedIds = Array.from(new Set([...seenIds, ...reviews.map((r) => r.id)])).slice(-200);
+    window.localStorage.setItem(SEEN_REVIEWS_KEY, JSON.stringify(mergedIds));
+
+    if (!readStoredNotificationEnabled() || getCurrentPermission() !== 'granted') return;
+
+    const latest = newReviews[0];
+    const snippet =
+      latest.comment.length > 90 ? `${latest.comment.slice(0, 87).trimEnd()}...` : latest.comment;
+
+    const title =
+      newReviews.length === 1
+        ? `New Review (${latest.rating}/5 ★) — ${latest.name}`
+        : `${newReviews.length} New Client Reviews Uploaded`;
+    const body =
+      newReviews.length === 1
+        ? `${latest.service} · "${snippet}"`
+        : `${newReviews
+            .slice(0, 2)
+            .map((r) => `${r.name} (${r.rating}/5)`)
+            .join(' · ')} — tap to read in Reviews.`;
+
+    await dispatchAppNotification(
+      title,
+      body,
+      `gopi-edits-review-${latest.id}`,
+      '/#reviews'
+    );
+  } catch {
+    // Ignore transient storage or notification errors
   }
 }
 
@@ -302,17 +392,13 @@ export function usePWANotifications() {
     const current = getCurrentPermission();
     if (current === 'granted') {
       sharedPermission = 'granted';
-      try {
-        localStorage.setItem(NOTIFICATION_PREF_KEY, 'true');
-      } catch {
-        // Ignore storage errors
-      }
+      await persistNotificationPreference(true);
       notifyAll();
       await registerPeriodicUpdateSync();
       await checkUpdatesInStandaloneApp();
       await dispatchAppNotification(
         'Notifications Active — Gopi Edits',
-        'You will be notified whenever new sample edits or portfolio updates arrive.',
+        'You will be notified whenever new sample edits, reviews, or updates arrive.',
         'gopi-edits-active'
       );
       return 'granted';
@@ -333,11 +419,7 @@ export function usePWANotifications() {
       sharedPermission = result;
 
       if (result === 'granted') {
-        try {
-          localStorage.setItem(NOTIFICATION_PREF_KEY, 'true');
-        } catch {
-          // Ignore storage errors
-        }
+        await persistNotificationPreference(true);
         await seedBaselineDirectly();
         if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
           navigator.serviceWorker.controller.postMessage({ type: 'SEED_BASELINE' });
@@ -345,7 +427,7 @@ export function usePWANotifications() {
         await registerPeriodicUpdateSync();
         await dispatchAppNotification(
           'Notifications Enabled — Gopi Edits',
-          'You will automatically receive alerts when new updates or sample edits are published.',
+          'You will automatically receive alerts when new sample edits, client reviews, or updates are published.',
           'gopi-edits-welcome'
         );
       }
@@ -357,13 +439,22 @@ export function usePWANotifications() {
     }
   };
 
+  const disableNotifications = async (): Promise<void> => {
+    await persistNotificationPreference(false);
+    notifyAll();
+  };
+
+  const isGranted = sharedPermission === 'granted' && sharedEnabled;
+
   return {
     permission: sharedPermission,
     isSupported: sharedPermission !== 'unsupported',
-    isGranted: sharedPermission === 'granted',
+    isGranted,
+    isEnabled: isGranted,
     isDenied: sharedPermission === 'denied',
     isRequesting: sharedRequesting,
     enableNotifications,
+    disableNotifications,
     refreshPermission,
   };
 }

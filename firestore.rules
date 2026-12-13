@@ -113,6 +113,69 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
+    function isValidReview(data) {
+      return data.keys().hasAll([
+        'name',
+        'service',
+        'rating',
+        'comment',
+        'dateLabel',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'service',
+        'rating',
+        'comment',
+        'dateLabel',
+        'authorUid',
+        'createdAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data['service'] is string && data['service'].size() >= 2 && data['service'].size() <= 80 &&
+      data.rating is number && data.rating in [1, 2, 3, 4, 5] &&
+      data.comment is string && data.comment.size() >= 8 && data.comment.size() <= 1000 &&
+      data.dateLabel is string && data.dateLabel.size() >= 4 && data.dateLabel.size() <= 30 &&
+      (!('authorUid' in data) || (
+        isSignedIn() &&
+        data.authorUid is string &&
+        data.authorUid.size() >= 1 &&
+        data.authorUid.size() <= 128 &&
+        data.authorUid == request.auth.uid
+      )) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidReviewContact(data, reviewId) {
+      return data.keys().hasAll([
+        'reviewId',
+        'name',
+        'email',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'reviewId',
+        'name',
+        'email',
+        'authorUid',
+        'createdAt'
+      ]) &&
+      data.reviewId is string &&
+      data.reviewId == reviewId &&
+      isValidId(data.reviewId) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+      (!('authorUid' in data) || (
+        isSignedIn() &&
+        data.authorUid is string &&
+        data.authorUid.size() >= 1 &&
+        data.authorUid.size() <= 128 &&
+        data.authorUid == request.auth.uid
+      )) &&
+      data.createdAt is timestamp;
+    }
+
     match /sample_videos/{videoId} {
       // Public portfolio visitors can view and list published sample videos
       allow get: if isValidId(videoId);
@@ -149,6 +212,34 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow delete: if isAuthorizedEditor() && isValidId(videoId);
+    }
+
+    match /reviews/{reviewId} {
+      // Public portfolio visitors can view and list client reviews (no email PII stored here)
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+
+      // Visitors (signed-in or optional guest) can submit a strictly validated public review
+      allow create: if isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAuthorizedEditor() && isValidId(reviewId);
+    }
+
+    match /review_contacts/{reviewId} {
+      // Private reviewer emails: strictly readable and deletable only by verified studio owner
+      allow get: if isAuthorizedEditor() && isValidId(reviewId);
+      allow list: if isAuthorizedEditor();
+
+      allow create: if isValidId(reviewId) &&
+        isValidReviewContact(incoming(), reviewId) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/reviews/$(reviewId));
+
+      allow update: if false;
+      allow delete: if isAuthorizedEditor() && isValidId(reviewId);
     }
   }
 }

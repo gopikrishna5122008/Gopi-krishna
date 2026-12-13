@@ -22,14 +22,21 @@ import OfflineIndicator from './components/OfflineIndicator';
 import InstalledNotificationPrompt from './components/InstalledNotificationPrompt';
 import InstalledGoogleSignInPrompt from './components/InstalledGoogleSignInPrompt';
 import StudioAdminModal from './components/StudioAdminModal';
+import SettingsModal from './components/SettingsModal';
+import LightThemeMotionLayer from './components/LightThemeMotionLayer';
 import { type PortfolioItem } from './data/portfolio';
 import { useSampleVideos, type RemoteSampleVideo } from './hooks/useSampleVideos';
+import { useTheme } from './hooks/useTheme';
+import { usePWAInstall } from './hooks/usePWAInstall';
 
 export default function App() {
+  const { theme, setTheme, toggleTheme } = useTheme();
+  const { isStandalone } = usePWAInstall();
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [selectedService, setSelectedService] = useState<string>('');
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
   const [studioModalOpen, setStudioModalOpen] = useState<boolean>(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState<boolean>(false);
   const [editingSample, setEditingSample] = useState<RemoteSampleVideo | null>(null);
   const [notificationPromptVisible, setNotificationPromptVisible] = useState<boolean>(false);
 
@@ -78,17 +85,21 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
-        <div className="studio-ambient-bg min-h-screen bg-[#070709] text-[#F4F4F6]">
+        <div className="studio-ambient-bg relative min-h-screen bg-[#070709] text-[#F4F4F6]">
+          <LightThemeMotionLayer theme={theme} />
           <IntroSplash isOpen={showIntro} onComplete={() => setShowIntro(false)} />
           <Navbar
             user={user}
             authReady={authReady}
             isAuthorizedOwner={isAuthorized}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSettings={isStandalone ? () => setSettingsModalOpen(true) : undefined}
             onSignIn={signInOwner}
             onSignOut={signOutOwner}
             onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />
-          <main>
+          <main className="relative">
             <Hero />
             <MarqueeRibbon />
             <About />
@@ -96,6 +107,7 @@ export default function App() {
             <Portfolio
               items={allItems}
               categories={categories}
+              userEmail={userEmail}
               isAuthorizedOwner={isAuthorized}
               onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
               onEditSample={isAuthorized ? openEditSampleModal : undefined}
@@ -115,6 +127,7 @@ export default function App() {
           </main>
           <Footer
             onReplayIntro={() => setShowIntro(true)}
+            onOpenSettings={isStandalone ? () => setSettingsModalOpen(true) : undefined}
             isAuthorizedOwner={isAuthorized}
             onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />
@@ -123,9 +136,22 @@ export default function App() {
             items={allItems}
             userName={userName}
             userEmail={userEmail}
+            onSignIn={signInOwner}
             onSelectProject={setActiveProject}
             onClose={() => setActiveProject(null)}
           />
+          {isStandalone && (
+            <SettingsModal
+              isOpen={settingsModalOpen}
+              onClose={() => setSettingsModalOpen(false)}
+              theme={theme}
+              onChangeTheme={setTheme}
+              user={user}
+              authReady={authReady}
+              onSignIn={signInOwner}
+              onSignOut={signOutOwner}
+            />
+          )}
           {isAuthorized && (
             <StudioAdminModal
               isOpen={studioModalOpen}

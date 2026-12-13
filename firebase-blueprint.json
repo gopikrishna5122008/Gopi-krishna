@@ -112,6 +112,104 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A publicly displayed client rating and review without private contact PII.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Client or creator display name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "service": {
+          "type": "string",
+          "description": "Project type selected by the client.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Client feedback text.",
+          "minLength": 8,
+          "maxLength": 1000
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Formatted display date label.",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Optional Firebase Auth UID if the reviewer was signed in.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the review was published."
+        }
+      },
+      "required": [
+        "name",
+        "service",
+        "rating",
+        "comment",
+        "dateLabel",
+        "createdAt"
+      ]
+    },
+    "ReviewContact": {
+      "title": "ReviewContact",
+      "description": "Private reviewer email stored separately from public reviews and readable strictly by the verified owner.",
+      "type": "object",
+      "properties": {
+        "reviewId": {
+          "type": "string",
+          "description": "Matching public review document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Reviewer display name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "description": "Private reviewer email address.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Optional Firebase Auth UID if the reviewer was signed in.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the review contact record was created."
+        }
+      },
+      "required": [
+        "reviewId",
+        "name",
+        "email",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -119,7 +217,19 @@
       "schema": {
         "$ref": "#/entities/SampleVideo"
       },
-      "description": "Publicly viewable sample video edits; creation, editing, and deletion restricted strictly to verified owner gopikrishna29360@gmail.com."
+      "description": "Publicly viewable sample video edits; creation, editing, and deletion restricted strictly to verified owner."
+    },
+    "/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/Review"
+      },
+      "description": "Publicly readable client reviews with no email PII; anyone can submit a valid review and only the verified owner can delete reviews."
+    },
+    "/review_contacts/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/ReviewContact"
+      },
+      "description": "Private reviewer contact emails isolated from public /reviews reads; strictly readable and deletable only by the verified owner."
     }
   }
 }

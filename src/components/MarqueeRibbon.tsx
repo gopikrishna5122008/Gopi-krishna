@@ -12,7 +12,7 @@ const ribbonItems = [
 export default function MarqueeRibbon() {
   return (
     <div
-      className="overflow-hidden border-y border-white/10 bg-[#0B0C10] py-3.5"
+      className="relative z-10 overflow-hidden border-y border-white/10 bg-[#0B0C10] py-3.5"
       aria-label="Editing specialties"
     >
       <div className="animate-marquee flex items-center gap-8">

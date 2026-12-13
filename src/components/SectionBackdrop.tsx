@@ -174,7 +174,7 @@ export default function SectionBackdrop({ variant }: SectionBackdropProps) {
   if (prefersReducedMotion) {
     return (
       <div
-        className={`pointer-events-none absolute inset-0 overflow-hidden ${config.accentPositionClass}`}
+        className={`pointer-events-none absolute inset-0 z-0 overflow-hidden ${config.accentPositionClass}`}
         aria-hidden="true"
       />
     );
@@ -183,7 +183,7 @@ export default function SectionBackdrop({ variant }: SectionBackdropProps) {
   return (
     <div
       ref={containerRef}
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       aria-hidden="true"
     >
       {/* Ambient Background Video Layer (no CSS blur filter for smooth 60fps Android 12 compositing) */}
@@ -213,11 +213,11 @@ export default function SectionBackdrop({ variant }: SectionBackdropProps) {
           const vid = videoRef.current;
           if (vid) attemptPlay(vid);
         }}
-        className={`h-full w-full object-cover ${config.videoOpacityClass}`}
+        className={`section-backdrop-video h-full w-full object-cover ${config.videoOpacityClass}`}
       />
 
-      {/* High-Contrast Dark Veil Ensuring Foreground Text Clarity */}
-      <div className={`absolute inset-0 ${config.scrimClass}`} />
+      {/* Contrast Veil Ensuring Foreground Text Clarity */}
+      <div className={`section-backdrop-scrim absolute inset-0 ${config.scrimClass}`} />
 
       {/* Static Ambient Studio Glow */}
       <div className={`absolute inset-0 ${config.accentPositionClass}`} />

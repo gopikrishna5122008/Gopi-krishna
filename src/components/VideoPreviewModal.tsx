@@ -5,19 +5,22 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  LogIn,
   MessageCircle,
   Volume2,
   X,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type { PortfolioItem } from '../data/portfolio';
 import { getWhatsAppLink } from '../data/siteConfig';
-import { parseVideoSource } from '../utils/videoUrl';
+import { parseVideoSource, resolveSampleWatchUrl } from '../utils/videoUrl';
 
 interface VideoPreviewModalProps {
   item: PortfolioItem | null;
   items?: PortfolioItem[];
   userName?: string;
   userEmail?: string;
+  onSignIn?: () => Promise<User>;
   onSelectProject?: (item: PortfolioItem) => void;
   onClose: () => void;
 }
@@ -27,6 +30,7 @@ export default function VideoPreviewModal({
   items = [],
   userName = '',
   userEmail = '',
+  onSignIn,
   onSelectProject,
   onClose,
 }: VideoPreviewModalProps) {
@@ -80,7 +84,10 @@ export default function VideoPreviewModal({
     });
   }, [item]);
 
-  const parsedSource = item ? parseVideoSource(item.videoUrl) : null;
+  const parsedSource = item ? parseVideoSource(item.videoUrl, userEmail) : null;
+  const watchHref = item
+    ? resolveSampleWatchUrl(item.externalUrl?.trim() || item.videoUrl, userEmail)
+    : '';
 
   const frameSizeClass =
     item?.aspectLabel === '16:9 Widescreen'
@@ -170,7 +177,7 @@ export default function VideoPreviewModal({
 
             {/* Content Split: Unmuted Video Player + Breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-12">
-              <div className="flex flex-col items-center justify-center bg-black p-4 sm:p-6 lg:col-span-6">
+              <div className="preserve-dark flex flex-col items-center justify-center bg-black p-4 sm:p-6 lg:col-span-6">
                 <div
                   className={`overflow-hidden rounded-xl border border-white/10 bg-black ${frameSizeClass}`}
                 >
@@ -231,7 +238,7 @@ export default function VideoPreviewModal({
                     </div>
 
                     <a
-                      href={item.externalUrl?.trim() || item.videoUrl}
+                      href={watchHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-amber-400 transition-colors hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
@@ -240,6 +247,22 @@ export default function VideoPreviewModal({
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
+
+                  {!userEmail && parsedSource?.kind === 'iframe' && parsedSource.provider === 'drive' && onSignIn && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                      <span>Sign in with Google to open Drive samples directly with your Gmail.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSignIn().catch(() => {});
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-amber-300 underline underline-offset-2 hover:text-white"
+                      >
+                        <LogIn className="h-3 w-3" aria-hidden="true" />
+                        <span>Sign in</span>
+                      </button>
+                    </div>
+                  )}
 
                   <a
                     href={getWhatsAppLink(

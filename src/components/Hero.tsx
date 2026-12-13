@@ -109,7 +109,7 @@ export default function Hero() {
             transition={{ duration: 0.45, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5"
           >
-            <div className="group relative h-72 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101115] sm:h-96 lg:h-full lg:min-h-[420px]">
+            <div className="preserve-dark group relative h-72 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101115] sm:h-96 lg:h-full lg:min-h-[420px]">
               {!heroImgFailed ? (
                 <img
                   src={siteConfig.heroImageUrl}

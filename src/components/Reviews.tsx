@@ -1,42 +1,25 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
+  Bell,
+  BellRing,
   CheckCircle2,
-  Film,
+  Lock,
   Mail,
   MessageCircle,
   MessageSquareQuote,
   Send,
   Star,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import { servicesList } from '../data/services';
 import { getMailtoLink, getWhatsAppLink } from '../data/siteConfig';
-import {
-  deleteReviewVideo,
-  loadAllReviewVideos,
-  saveReviewVideo,
-} from '../utils/reviewVideoStore';
+import { useReviews, type SubmittedReview } from '../hooks/useReviews';
+import { usePWANotifications } from '../hooks/usePWANotifications';
 import SectionBackdrop from './SectionBackdrop';
 import TypewriterText from './TypewriterText';
-
-interface ClientReview {
-  id: string;
-  name: string;
-  email: string;
-  service: string;
-  rating: number;
-  comment: string;
-  dateLabel: string;
-  hasVideo?: boolean;
-  videoFileName?: string;
-}
-
-const STORAGE_KEY = 'gk_portfolio_reviews_v2';
-const MAX_VIDEO_BYTES = 60 * 1024 * 1024; // 60 MB
 
 const ratingDescriptions: Record<number, string> = {
   1: '1 / 5 — Needs Work',
@@ -90,20 +73,15 @@ export default function Reviews({
   userEmail = '',
   isAuthorizedOwner = false,
 }: ReviewsProps) {
-  const [reviews, setReviews] = useState<ClientReview[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [videoUrls, setVideoUrls] = useState<Record<string, string>>({});
-  const [filterMode, setFilterMode] = useState<'all' | 'videos'>('all');
+  const { reviews, privateEmails, loading, addReview, deleteReview } =
+    useReviews(isAuthorizedOwner);
+  const {
+    isSupported: notificationsSupported,
+    isGranted: notificationsGranted,
+    isDenied: notificationsDenied,
+    isRequesting: requestingNotifications,
+    enableNotifications,
+  } = usePWANotifications();
 
   const [name, setName] = useState(userName);
   const [email, setEmail] = useState(userEmail);
@@ -121,53 +99,10 @@ export default function Reviews({
     }
   }, [userName, userEmail]);
 
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [submittedReview, setSubmittedReview] = useState<ClientReview | null>(null);
-
-  // Persist review metadata
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
-    } catch {
-      // Ignore storage quota or private-browsing errors
-    }
-  }, [reviews]);
-
-  // Load persisted video blobs from IndexedDB on mount
-  useEffect(() => {
-    let cancelled = false;
-    const idsWithVideo = reviews.filter((r) => r.hasVideo).map((r) => r.id);
-    if (idsWithVideo.length === 0) return;
-
-    loadAllReviewVideos(idsWithVideo)
-      .then((loaded) => {
-        if (!cancelled) {
-          setVideoUrls((prev) => ({ ...loaded, ...prev }));
-        } else {
-          Object.values(loaded).forEach((u) => URL.revokeObjectURL(u));
-        }
-      })
-      .catch(() => {
-        // Ignore IndexedDB unavailability
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Cleanup preview URL when replaced/cleared
-  useEffect(() => {
-    return () => {
-      if (videoPreviewUrl) {
-        URL.revokeObjectURL(videoPreviewUrl);
-      }
-    };
-  }, [videoPreviewUrl]);
+  const [submittedReview, setSubmittedReview] = useState<SubmittedReview | null>(null);
 
   const averageRating = useMemo(() => {
     if (reviews.length === 0) return 0;
@@ -175,56 +110,10 @@ export default function Reviews({
     return sum / reviews.length;
   }, [reviews]);
 
-  const videoReviewCount = useMemo(
-    () => reviews.filter((r) => r.hasVideo).length,
-    [reviews]
-  );
-
-  const displayedReviews = useMemo(() => {
-    if (filterMode === 'videos') {
-      return reviews.filter((r) => r.hasVideo);
-    }
-    return reviews;
-  }, [filterMode, reviews]);
-
-  const handleVideoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('video/')) {
-      setError('Please upload a valid video file (MP4, WebM, MOV).');
-      e.target.value = '';
-      return;
-    }
-
-    if (file.size > MAX_VIDEO_BYTES) {
-      setError('Video file must be under 60 MB for browser preview upload.');
-      e.target.value = '';
-      return;
-    }
-
-    if (videoPreviewUrl) {
-      URL.revokeObjectURL(videoPreviewUrl);
-    }
-
-    setError('');
-    setVideoFile(file);
-    setVideoPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const clearSelectedVideo = () => {
-    if (videoPreviewUrl) {
-      URL.revokeObjectURL(videoPreviewUrl);
-    }
-    setVideoFile(null);
-    setVideoPreviewUrl('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
+
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     const trimmedComment = comment.trim();
@@ -255,60 +144,46 @@ export default function Reviews({
       return;
     }
 
-    const newId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    let hasSavedVideo = false;
-
-    if (videoFile) {
-      const instantUrl = URL.createObjectURL(videoFile);
-      setVideoUrls((prev) => ({ ...prev, [newId]: instantUrl }));
-      hasSavedVideo = true;
-      try {
-        await saveReviewVideo(newId, videoFile);
-      } catch {
-        // Keep session object URL even if IndexedDB storage fails
-      }
-    }
-
-    const newReview: ClientReview = {
-      id: newId,
-      name: trimmedName,
-      email: trimmedEmail,
-      service,
-      rating,
-      comment: trimmedComment,
-      dateLabel: new Date().toLocaleDateString('en-IN', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-      hasVideo: hasSavedVideo,
-      videoFileName: videoFile?.name,
-    };
-
-    setReviews((prev) => [newReview, ...prev]);
-    setName(userName);
-    setEmail(userEmail);
-    setService('');
-    setComment('');
-    setRating(5);
-    setHoverRating(0);
-    clearSelectedVideo();
     setError('');
-    setSubmittedReview(newReview);
+    setSubmitting(true);
+
+    try {
+      const created = await addReview({
+        name: trimmedName,
+        email: trimmedEmail,
+        service,
+        rating,
+        comment: trimmedComment,
+      });
+
+      setName(userName);
+      setEmail(userEmail);
+      setService('');
+      setComment('');
+      setRating(5);
+      setHoverRating(0);
+      setSubmittedReview(created);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Could not publish your review right now. Please try again.';
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDeleteReview = async (id: string) => {
-    if (!isAuthorizedOwner) return;
-    setReviews((prev) => prev.filter((item) => item.id !== id));
-    if (videoUrls[id]) {
-      URL.revokeObjectURL(videoUrls[id]);
-      setVideoUrls((prev) => {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      });
+    if (!isAuthorizedOwner || deletingId) return;
+    setDeletingId(id);
+    setError('');
+    try {
+      await deleteReview(id);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to remove review.';
+      setError(msg);
+    } finally {
+      setDeletingId(null);
     }
-    await deleteReviewVideo(id);
   };
 
   const activeStarPreview = hoverRating || rating;
@@ -346,9 +221,34 @@ export default function Reviews({
               />
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
-              Worked with me on a video edit? Leave a star rating, write your review, and upload
-              your edited clip so future customers can check the final work.
+              Worked with me on a video edit? Leave a star rating and share your review so future
+              customers can check genuine client feedback.
             </p>
+
+            {notificationsSupported && !notificationsDenied && (
+              <div className="mt-4">
+                {notificationsGranted ? (
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+                    <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Review upload notifications enabled</span>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => enableNotifications()}
+                    disabled={requestingNotifications}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition-colors hover:border-amber-400/60 hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
+                  >
+                    <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {requestingNotifications
+                        ? 'Enabling alerts...'
+                        : 'Enable Review Notifications'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Live Average Rating Summary Box */}
@@ -368,16 +268,18 @@ export default function Reviews({
             <div>
               <StarDisplay value={averageRating} sizeClass="h-4 w-4" />
               <p className="mt-1.5 font-mono text-xs text-zinc-400 tabular-nums">
-                {reviews.length === 0
-                  ? 'No reviews yet'
-                  : `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}
+                {loading
+                  ? 'Loading reviews...'
+                  : reviews.length === 0
+                    ? 'No reviews yet'
+                    : `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}
               </p>
             </div>
           </div>
         </motion.div>
 
         <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left: Interactive Star Rating, Mandatory Fields & Edited Video Upload Form */}
+          {/* Left: Interactive Star Rating & Mandatory Review Fields */}
           <motion.div
             initial={{ opacity: 0, scale: 0.93 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -424,8 +326,8 @@ export default function Reviews({
                           Review Published! Forward it directly to Gopi krishna:
                         </p>
                         <p className="mt-0.5 text-[11px] text-emerald-200/85">
-                          Send your rating and feedback to WhatsApp or Email so it reaches me
-                          directly from your device.
+                          Your review is now saved and visible to visitors. Send a copy to WhatsApp
+                          or Email if you&apos;d like.
                         </p>
                       </div>
                     </div>
@@ -446,12 +348,7 @@ export default function Reviews({
                       `Email: ${submittedReview.email}`,
                       `Project Type: ${submittedReview.service}`,
                       `Review: "${submittedReview.comment}"`,
-                      submittedReview.hasVideo
-                        ? `Edited Video Attached: ${submittedReview.videoFileName ?? 'Yes'} (please attach the video file in this message if needed)`
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join('\n');
+                    ].join('\n');
 
                     return (
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -531,6 +428,7 @@ export default function Reviews({
                   id="review-name"
                   type="text"
                   required
+                  maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Arun Kumar"
@@ -543,10 +441,14 @@ export default function Reviews({
                   Email Address
                   <RequiredMark />
                 </label>
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Kept private — hidden from public visitors.
+                </p>
                 <input
                   id="review-email"
                   type="email"
                   required
+                  maxLength={120}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. you@example.com"
@@ -584,8 +486,9 @@ export default function Reviews({
                 </label>
                 <textarea
                   id="review-comment"
-                  rows={3}
+                  rows={4}
                   required
+                  maxLength={1000}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Share how the edit, pacing, communication, and pricing worked for you..."
@@ -593,122 +496,22 @@ export default function Reviews({
                 />
               </div>
 
-              {/* Edited Video Upload Section */}
-              <div className="rounded-xl border border-dashed border-white/15 bg-[#0A0B0F] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="review-video-upload"
-                    className="flex items-center gap-2 text-xs font-medium text-zinc-200"
-                  >
-                    <Film className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                    <span>Upload Edited Video (Optional)</span>
-                  </label>
-                  {videoFile && (
-                    <button
-                      type="button"
-                      onClick={clearSelectedVideo}
-                      className="inline-flex items-center gap-1 text-xs text-rose-400 transition-colors hover:text-rose-300"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
-
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                  Attach the final video edited for you (MP4, WebM, MOV · max 60 MB) so other
-                  customers can watch and verify the quality.
-                </p>
-
-                <input
-                  ref={fileInputRef}
-                  id="review-video-upload"
-                  type="file"
-                  accept="video/*"
-                  onChange={handleVideoFileChange}
-                  className="sr-only"
-                />
-
-                {!videoPreviewUrl ? (
-                  <label
-                    htmlFor="review-video-upload"
-                    className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#14161D] px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors hover:border-amber-400/50 hover:text-amber-300"
-                  >
-                    <Upload className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                    <span>Choose Edited Video File</span>
-                  </label>
-                ) : (
-                  <div className="mt-3 space-y-2">
-                    <div className="overflow-hidden rounded-lg border border-white/10 bg-black">
-                      <video
-                        src={videoPreviewUrl}
-                        controls
-                        playsInline
-                        className="max-h-48 w-full object-contain"
-                      />
-                    </div>
-                    <p className="truncate font-mono text-[11px] text-zinc-400">
-                      {videoFile?.name}
-                    </p>
-                  </div>
-                )}
-              </div>
-
               <motion.button
                 whileHover={{ scale: 1.015 }}
                 whileTap={{ scale: 0.985 }}
                 transition={{ duration: 0.15 }}
                 type="submit"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors duration-150 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                disabled={submitting}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors duration-150 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-60"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                <span>Submit Review</span>
+                <span>{submitting ? 'Publishing Review...' : 'Submit Review'}</span>
               </motion.button>
             </form>
           </motion.div>
 
-          {/* Right: Submitted Reviews & Customer Video Verification Feed */}
+          {/* Right: Submitted Reviews Feed */}
           <div className="lg:col-span-7">
-            {reviews.length > 0 && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-medium text-zinc-400">
-                  Customer Reviews &amp; Uploaded Edits
-                </p>
-                <div
-                  role="tablist"
-                  aria-label="Filter customer reviews"
-                  className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#101115] p-1"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={filterMode === 'all'}
-                    onClick={() => setFilterMode('all')}
-                    className={`min-h-8 shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                      filterMode === 'all'
-                        ? 'bg-amber-500 font-semibold text-zinc-950'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    All ({reviews.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={filterMode === 'videos'}
-                    onClick={() => setFilterMode('videos')}
-                    className={`min-h-8 shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                      filterMode === 'videos'
-                        ? 'bg-amber-500 font-semibold text-zinc-950'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    With Edited Video ({videoReviewCount})
-                  </button>
-                </div>
-              </div>
-            )}
-
             {reviews.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.94 }}
@@ -721,114 +524,72 @@ export default function Reviews({
                   <MessageSquareQuote className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h3 className="mt-5 font-display text-xl font-bold text-white">
-                  Be the First to Leave a Review
+                  {loading ? 'Loading Client Reviews...' : 'Be the First to Leave a Review'}
                 </h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
-                  No fabricated reviews here — genuine client ratings, verified emails, and
-                  customer-uploaded edited videos appear right here for future clients to inspect.
+                  No fabricated reviews here — genuine client ratings and feedback appear right here
+                  for future clients to inspect.
                 </p>
                 <div className="mt-5">
                   <StarDisplay value={0} sizeClass="h-5 w-5" />
                 </div>
               </motion.div>
-            ) : displayedReviews.length === 0 ? (
-              <div className="flex min-h-[240px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#101115] p-8 text-center">
-                <Film className="h-8 w-8 text-zinc-500" aria-hidden="true" />
-                <p className="mt-3 text-sm font-medium text-white">
-                  No reviews with uploaded videos yet
-                </p>
-                <p className="mt-1 text-xs text-zinc-400">
-                  Switch back to All reviews or upload an edited video when submitting a review.
-                </p>
-              </div>
             ) : (
               <div className="grid grid-cols-1 gap-4">
                 <AnimatePresence mode="popLayout">
-                  {displayedReviews.map((item) => {
-                    const attachedVideoUrl = videoUrls[item.id];
-                    return (
-                      <motion.article
-                        key={item.id}
-                        layout
-                        initial={{ opacity: 0, scale: 0.94 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.94 }}
-                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                        className="rounded-2xl border border-white/10 bg-[#101115] p-6"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                          <div>
-                            <div className="flex items-center gap-3">
-                              <StarDisplay value={item.rating} sizeClass="h-4 w-4" />
-                              <span className="font-mono text-xs font-medium text-amber-300 tabular-nums">
-                                {item.rating}.0 / 5.0
-                              </span>
-                            </div>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                              <span className="font-display text-base font-bold text-white">
-                                {item.name}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-amber-400">{item.service}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{item.dateLabel}</span>
-                            </div>
-                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                              <Mail className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-                              <span>{item.email}</span>
-                            </p>
+                  {reviews.map((item) => (
+                    <motion.article
+                      key={item.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.94 }}
+                      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                      className="rounded-2xl border border-white/10 bg-[#101115] p-6"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-3">
+                            <StarDisplay value={item.rating} sizeClass="h-4 w-4" />
+                            <span className="font-mono text-xs font-medium text-amber-300 tabular-nums">
+                              {item.rating}.0 / 5.0
+                            </span>
                           </div>
-
-                          {isAuthorizedOwner && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteReview(item.id)}
-                              aria-label={`Delete review by ${item.name}`}
-                              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-500 transition-colors hover:border-rose-500/40 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                            <span className="font-display text-base font-bold text-white">
+                              {item.name}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-amber-400">{item.service}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{item.dateLabel}</span>
+                          </div>
+                          {isAuthorizedOwner && privateEmails[item.id] && (
+                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                              <Lock className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
+                              <span>Hidden from public · {privateEmails[item.id]}</span>
+                            </p>
                           )}
                         </div>
 
-                        <p className="mt-4 text-sm leading-relaxed text-zinc-300">
-                          &ldquo;{item.comment}&rdquo;
-                        </p>
-
-                        {/* Customer Uploaded Edited Video Showcase */}
-                        {item.hasVideo && (
-                          <div className="mt-5 border-t border-white/10 pt-4">
-                            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-zinc-400">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
-                                <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Client-Uploaded Edited Video</span>
-                              </span>
-                              {item.videoFileName && (
-                                <span className="truncate font-mono text-[11px] text-zinc-500">
-                                  {item.videoFileName}
-                                </span>
-                              )}
-                            </div>
-
-                            {attachedVideoUrl ? (
-                              <div className="overflow-hidden rounded-xl border border-white/10 bg-black">
-                                <video
-                                  src={attachedVideoUrl}
-                                  controls
-                                  playsInline
-                                  className="max-h-72 w-full object-contain"
-                                />
-                              </div>
-                            ) : (
-                              <p className="rounded-lg border border-white/10 bg-[#0A0B0F] px-3 py-2 text-xs text-zinc-500">
-                                Loading uploaded video preview...
-                              </p>
-                            )}
-                          </div>
+                        {isAuthorizedOwner && (
+                          <button
+                            type="button"
+                            disabled={deletingId === item.id}
+                            onClick={() => handleDeleteReview(item.id)}
+                            aria-label={`Delete review by ${item.name}`}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-500 transition-colors hover:border-rose-500/40 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
                         )}
-                      </motion.article>
-                    );
-                  })}
+                      </div>
+
+                      <p className="mt-4 text-sm leading-relaxed text-zinc-300">
+                        &ldquo;{item.comment}&rdquo;
+                      </p>
+                    </motion.article>
+                  ))}
                 </AnimatePresence>
               </div>
             )}

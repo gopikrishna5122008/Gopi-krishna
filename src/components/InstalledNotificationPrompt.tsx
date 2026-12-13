@@ -48,7 +48,7 @@ export default function InstalledNotificationPrompt({
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold text-white">Enable App Notifications</p>
           <p className="truncate text-[11px] text-zinc-400">
-            Turn on alerts for new edits &amp; updates
+            Turn on alerts for new edits, reviews &amp; updates
           </p>
         </div>
       </div>

@@ -19,6 +19,7 @@ export default function NotificationToggleButton({
     isDenied,
     isRequesting,
     enableNotifications,
+    disableNotifications,
     refreshPermission,
   } = usePWANotifications();
   const [showSettingsGuide, setShowSettingsGuide] = useState(false);
@@ -29,6 +30,11 @@ export default function NotificationToggleButton({
   }
 
   const handleClick = async () => {
+    if (isGranted) {
+      await disableNotifications();
+      onAfterAction?.();
+      return;
+    }
     const result = await enableNotifications();
     if (result === 'granted') {
       onAfterAction?.();

@@ -73,7 +73,7 @@ export default function IntroSplash({ isOpen, onComplete }: IntroSplashProps) {
           key="intro-splash"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] } }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050507] px-6 text-center"
+          className="preserve-dark fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050507] px-6 text-center"
           role="dialog"
           aria-modal="true"
           aria-label="Opening studio introduction"

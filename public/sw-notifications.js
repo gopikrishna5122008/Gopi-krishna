@@ -1,6 +1,19 @@
 const UPDATE_STATE_CACHE = 'gopi-edits-update-state';
 const UPDATE_STATE_KEY = '/_update_state.json';
+const NOTIF_PREF_CACHE_KEY = '/_notification_pref.json';
 let activeUpdateCheck = null;
+
+async function isNotificationPrefEnabled() {
+  try {
+    const cache = await caches.open(UPDATE_STATE_CACHE);
+    const match = await cache.match(NOTIF_PREF_CACHE_KEY);
+    if (!match) return true;
+    const data = await match.json();
+    return data.enabled !== false;
+  } catch {
+    return true;
+  }
+}
 
 async function fetchLatestUpdatesManifest() {
   const response = await fetch(`/updates.json?t=${Date.now()}`, {
@@ -56,6 +69,11 @@ async function checkAndNotifyForUpdates() {
   activeUpdateCheck = (async () => {
     try {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+        return;
+      }
+
+      const prefEnabled = await isNotificationPrefEnabled();
+      if (!prefEnabled) {
         return;
       }
 

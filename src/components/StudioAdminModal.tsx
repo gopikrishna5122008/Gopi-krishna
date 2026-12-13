@@ -136,8 +136,8 @@ export default function StudioAdminModal({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const parsedPreview = parseVideoSource(videoUrl);
-  const resolvedThumbnailPreview = resolveThumbnailUrl(thumbnailUrl);
+  const parsedPreview = parseVideoSource(videoUrl, user?.email || undefined);
+  const resolvedThumbnailPreview = resolveThumbnailUrl(thumbnailUrl, user?.email || undefined);
 
   const handleGoogleSignIn = async () => {
     setAuthError('');

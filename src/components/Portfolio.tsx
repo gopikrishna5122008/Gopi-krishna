@@ -3,12 +3,17 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ExternalLink, Maximize2, Pause, Pencil, Play, Plus, Volume2, VolumeX } from 'lucide-react';
 import type { PortfolioCategory, PortfolioItem } from '../data/portfolio';
 import type { RemoteSampleVideo } from '../hooks/useSampleVideos';
-import { parseVideoSource, resolveThumbnailUrl } from '../utils/videoUrl';
+import {
+  parseVideoSource,
+  resolveSampleWatchUrl,
+  resolveThumbnailUrl,
+} from '../utils/videoUrl';
 import SectionBackdrop from './SectionBackdrop';
 
 interface PortfolioProps {
   items: PortfolioItem[];
   categories: PortfolioCategory[];
+  userEmail?: string;
   isAuthorizedOwner?: boolean;
   onOpenStudioManager?: () => void;
   onEditSample?: (item: RemoteSampleVideo) => void;
@@ -81,6 +86,7 @@ interface CollageVideoTileProps {
   item: PortfolioItem;
   index: number;
   aspectClass: string;
+  userEmail?: string;
   isActive: boolean;
   isAuthorizedOwner?: boolean;
   onActivate: (id: string) => void;
@@ -93,6 +99,7 @@ function CollageVideoTile({
   item,
   index,
   aspectClass,
+  userEmail = '',
   isActive,
   isAuthorizedOwner = false,
   onActivate,
@@ -114,10 +121,10 @@ function CollageVideoTile({
   const [duration, setDuration] = useState(0);
   const [thumbError, setThumbError] = useState(false);
 
-  const sampleHref = item.externalUrl?.trim() || item.videoUrl;
+  const sampleHref = resolveSampleWatchUrl(item.externalUrl?.trim() || item.videoUrl, userEmail);
   const linkText = item.linkLabel || (item.externalUrl ? 'Watch reel link' : 'Direct video link');
-  const parsedSource = parseVideoSource(item.videoUrl);
-  const resolvedThumbnail = resolveThumbnailUrl(item.thumbnailUrl);
+  const parsedSource = parseVideoSource(item.videoUrl, userEmail);
+  const resolvedThumbnail = resolveThumbnailUrl(item.thumbnailUrl, userEmail);
 
   useEffect(() => {
     setThumbError(false);
@@ -284,7 +291,7 @@ function CollageVideoTile({
       }`}
     >
       {/* Compact Video Frame */}
-      <div className={`relative w-full overflow-hidden bg-black ${aspectClass}`}>
+      <div className={`preserve-dark relative w-full overflow-hidden bg-black ${aspectClass}`}>
         {parsedSource.kind === 'iframe' ? (
           isActive ? (
             <iframe
@@ -509,6 +516,7 @@ function CollageVideoTile({
 export default function Portfolio({
   items,
   categories,
+  userEmail = '',
   isAuthorizedOwner = false,
   onOpenStudioManager,
   onEditSample,
@@ -674,6 +682,7 @@ export default function Portfolio({
                         item={item}
                         index={index}
                         aspectClass={aspectClass}
+                        userEmail={userEmail}
                         isActive={activeVideoId === item.id}
                         isAuthorizedOwner={isAuthorizedOwner}
                         onActivate={(id) => setActiveVideoId(id)}

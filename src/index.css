@@ -11,9 +11,16 @@
     font-family: var(--font-sans);
     background-color: #070709;
     color: #f4f4f6;
+    color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+
+  html.light {
+    background-color: #f6f5f0;
+    color: #18181b;
+    color-scheme: light;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -79,4 +86,161 @@
   background-image:
     radial-gradient(ellipse 75% 45% at 50% -8%, rgba(245, 158, 11, 0.11), transparent 70%),
     radial-gradient(ellipse 40% 35% at 88% 18%, rgba(245, 158, 11, 0.05), transparent 70%);
+}
+
+html.light .studio-ambient-bg {
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -8%, rgba(217, 119, 6, 0.1), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 88% 18%, rgba(217, 119, 6, 0.05), transparent 70%);
+}
+
+/* Theme-aware section ambient video & veil */
+html.light .section-backdrop-video {
+  opacity: 0.24 !important;
+  filter: contrast(1.06) saturate(1.08);
+}
+
+html.light .section-backdrop-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgba(246, 245, 240, 0.84),
+    rgba(246, 245, 240, 0.68),
+    rgba(246, 245, 240, 0.88)
+  ) !important;
+}
+
+/* Light theme surface, border, and high-contrast text overrides */
+html.light body {
+  background-color: #f6f5f0;
+  color: #18181b;
+}
+
+html.light [class~="bg-[#070709]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#0A0B0F]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#0B0C10]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#0D0E12]"]:not(.preserve-dark):not(.preserve-dark *) {
+  background-color: #f6f5f0;
+}
+
+html.light header[class~="bg-[#070709]/95"] {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+}
+
+html.light [class~="bg-[#101115]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#121319]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#12141B]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#14161D]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#0E0F14]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-[#0E1015]"]:not(.preserve-dark):not(.preserve-dark *) {
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+html.light [class~="hover:bg-[#13151B]"]:not(.preserve-dark):not(.preserve-dark *):hover,
+html.light [class~="hover:bg-[#14161D]"]:not(.preserve-dark):not(.preserve-dark *):hover,
+html.light [class~="hover:bg-[#151720]"]:not(.preserve-dark):not(.preserve-dark *):hover {
+  background-color: #efede6;
+}
+
+html.light [class~="bg-white/[0.03]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-white/[0.04]"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-white/5"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="bg-black/40"]:not(.preserve-dark):not(.preserve-dark *) {
+  background-color: rgba(24, 24, 27, 0.045);
+}
+
+html.light [class~="bg-white/10"]:not(.preserve-dark):not(.preserve-dark *) {
+  background-color: rgba(24, 24, 27, 0.12);
+}
+
+html.light [class~="hover:bg-white/5"]:not(.preserve-dark):not(.preserve-dark *):hover,
+html.light [class~="hover:bg-white/[0.07]"]:not(.preserve-dark):not(.preserve-dark *):hover {
+  background-color: rgba(24, 24, 27, 0.08);
+}
+
+html.light [class~="border-white/10"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="divide-white/10"]:not(.preserve-dark):not(.preserve-dark *) {
+  border-color: rgba(24, 24, 27, 0.11);
+}
+
+html.light [class~="border-white/15"]:not(.preserve-dark):not(.preserve-dark *) {
+  border-color: rgba(24, 24, 27, 0.15);
+}
+
+html.light [class~="border-white/20"]:not(.preserve-dark):not(.preserve-dark *) {
+  border-color: rgba(24, 24, 27, 0.22);
+}
+
+html.light [class~="hover:border-white/25"]:not(.preserve-dark):not(.preserve-dark *):hover,
+html.light [class~="hover:border-white/30"]:not(.preserve-dark):not(.preserve-dark *):hover {
+  border-color: rgba(24, 24, 27, 0.3);
+}
+
+html.light [class~="text-white"]:not(.bg-red-500):not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-[#F4F4F6]"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #18181b;
+}
+
+html.light [class~="hover:text-white"]:not(.preserve-dark):not(.preserve-dark *):hover {
+  color: #09090b;
+}
+
+html.light [class~="text-zinc-200"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #27272a;
+}
+
+html.light [class~="text-zinc-300"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #3f3f46;
+}
+
+html.light [class~="text-zinc-400"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #52525b;
+}
+
+html.light [class~="text-zinc-500"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-zinc-600"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-zinc-700"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #71717a;
+}
+
+html.light [class~="placeholder-zinc-500"]:not(.preserve-dark):not(.preserve-dark *)::placeholder {
+  color: #71717a;
+}
+
+html.light [class~="text-amber-400"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-amber-400/95"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #b45309;
+}
+
+html.light [class~="text-amber-300"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-amber-300/90"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #92400e;
+}
+
+html.light [class~="text-amber-200"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #78350f;
+}
+
+html.light [class~="hover:text-amber-300"]:not(.preserve-dark):not(.preserve-dark *):hover,
+html.light [class~="hover:text-amber-200"]:not(.preserve-dark):not(.preserve-dark *):hover,
+html.light .group:hover [class~="group-hover:text-amber-200"]:not(.preserve-dark):not(.preserve-dark *),
+html.light .group:hover [class~="group-hover:text-amber-400"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #92400e;
+}
+
+html.light [class~="text-emerald-400"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-emerald-300"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-emerald-200"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-emerald-200/85"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-emerald-100"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #065f46;
+}
+
+html.light [class~="text-rose-400"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-rose-300"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-rose-200"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-red-300"]:not(.preserve-dark):not(.preserve-dark *),
+html.light [class~="text-red-200"]:not(.preserve-dark):not(.preserve-dark *) {
+  color: #9f1239;
 }
