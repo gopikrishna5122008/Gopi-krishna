@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
-  Bell,
-  BellRing,
   CheckCircle2,
   Lock,
   Mail,
@@ -17,7 +15,6 @@ import {
 import { servicesList } from '../data/services';
 import { getMailtoLink, getWhatsAppLink } from '../data/siteConfig';
 import { useReviews, type SubmittedReview } from '../hooks/useReviews';
-import { usePWANotifications } from '../hooks/usePWANotifications';
 import SectionBackdrop from './SectionBackdrop';
 import TypewriterText from './TypewriterText';
 
@@ -75,13 +72,6 @@ export default function Reviews({
 }: ReviewsProps) {
   const { reviews, privateEmails, loading, addReview, deleteReview } =
     useReviews(isAuthorizedOwner);
-  const {
-    isSupported: notificationsSupported,
-    isGranted: notificationsGranted,
-    isDenied: notificationsDenied,
-    isRequesting: requestingNotifications,
-    enableNotifications,
-  } = usePWANotifications();
 
   const [name, setName] = useState(userName);
   const [email, setEmail] = useState(userEmail);
@@ -224,31 +214,6 @@ export default function Reviews({
               Worked with me on a video edit? Leave a star rating and share your review so future
               customers can check genuine client feedback.
             </p>
-
-            {notificationsSupported && !notificationsDenied && (
-              <div className="mt-4">
-                {notificationsGranted ? (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
-                    <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Review upload notifications enabled</span>
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => enableNotifications()}
-                    disabled={requestingNotifications}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition-colors hover:border-amber-400/60 hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-60"
-                  >
-                    <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      {requestingNotifications
-                        ? 'Enabling alerts...'
-                        : 'Enable Review Notifications'}
-                    </span>
-                  </button>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Live Average Rating Summary Box */}

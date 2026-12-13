@@ -1,7 +1,6 @@
 import { Github, Instagram, Linkedin, Mail, MessageCircle, Phone } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import PWAInstallButton from './PWAInstallButton';
-import NotificationToggleButton from './NotificationToggleButton';
 
 interface FooterProps {
   onReplayIntro?: () => void;
@@ -137,7 +136,6 @@ export default function Footer({
               </button>
             )}
             <PWAInstallButton variant="footer" />
-            <NotificationToggleButton variant="footer" />
           </div>
         </div>
       </div>
