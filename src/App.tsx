@@ -30,7 +30,7 @@ import { useTheme } from './hooks/useTheme';
 import { usePWAInstall } from './hooks/usePWAInstall';
 
 export default function App() {
-  const { theme, setTheme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { isStandalone } = usePWAInstall();
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [selectedService, setSelectedService] = useState<string>('');
@@ -92,8 +92,6 @@ export default function App() {
             user={user}
             authReady={authReady}
             isAuthorizedOwner={isAuthorized}
-            theme={theme}
-            onToggleTheme={toggleTheme}
             onOpenSettings={isStandalone ? () => setSettingsModalOpen(true) : undefined}
             onSignIn={signInOwner}
             onSignOut={signOutOwner}
@@ -127,7 +125,6 @@ export default function App() {
           </main>
           <Footer
             onReplayIntro={() => setShowIntro(true)}
-            onOpenSettings={isStandalone ? () => setSettingsModalOpen(true) : undefined}
             isAuthorizedOwner={isAuthorized}
             onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />

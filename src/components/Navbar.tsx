@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useScroll } from 'motion/react';
+import { motion, useScroll } from 'motion/react';
 import {
   LogIn,
   LogOut,
   Menu,
   MessageCircle,
-  Moon,
   Plus,
   Settings,
-  Sun,
   User as UserIcon,
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
-import type { ThemeMode } from '../hooks/useTheme';
 import PWAInstallButton from './PWAInstallButton';
 import NotificationToggleButton from './NotificationToggleButton';
 
@@ -22,8 +19,6 @@ interface NavbarProps {
   user?: User | null;
   authReady?: boolean;
   isAuthorizedOwner?: boolean;
-  theme?: ThemeMode;
-  onToggleTheme?: () => void;
   onOpenSettings?: () => void;
   onSignIn?: () => Promise<User>;
   onSignOut?: () => Promise<void>;
@@ -43,8 +38,6 @@ export default function Navbar({
   user = null,
   authReady = true,
   isAuthorizedOwner = false,
-  theme = 'dark',
-  onToggleTheme,
   onOpenSettings,
   onSignIn,
   onSignOut,
@@ -159,7 +152,7 @@ export default function Navbar({
         </a>
 
         {/* Zone 2: Concise Single-Line Navigation Links */}
-        <nav className="hidden items-center gap-5 lg:gap-7 md:flex" aria-label="Primary Navigation">
+        <nav className="hidden items-center gap-4 lg:flex xl:gap-6" aria-label="Primary Navigation">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -173,55 +166,24 @@ export default function Navbar({
               />
             </a>
           ))}
-        </nav>
-
-        {/* Zone 3: Theme Switcher, Login Symbol, Settings, Primary Action, & Mobile Menu Trigger */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-          {onToggleTheme && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-zinc-200 transition-colors duration-150 hover:border-amber-400/60 hover:bg-amber-500/10 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                {theme === 'dark' ? (
-                  <motion.span
-                    key="theme-sun"
-                    initial={{ rotate: -60, scale: 0.7, opacity: 0 }}
-                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                    exit={{ rotate: 60, scale: 0.7, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="theme-moon"
-                    initial={{ rotate: 60, scale: 0.7, opacity: 0 }}
-                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                    exit={{ rotate: -60, scale: 0.7, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <Moon className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </button>
-          )}
-
           {onOpenSettings && (
             <button
               type="button"
               onClick={onOpenSettings}
-              aria-label="Open app settings"
-              title="App settings"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-zinc-200 transition-colors duration-150 hover:border-amber-400/60 hover:bg-amber-500/10 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              <Settings className="h-4 w-4" aria-hidden="true" />
+              <Settings className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              <span>Settings</span>
+              <span
+                className="pointer-events-none absolute right-0 -bottom-0.5 left-0 h-px origin-left scale-x-0 bg-amber-400 transition-transform duration-200 group-hover:scale-x-100"
+                aria-hidden="true"
+              />
             </button>
           )}
+        </nav>
+
+        {/* Zone 3: Login Symbol, Primary Action, & Mobile Menu Trigger */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
 
           {authReady && onSignIn && (
             <div ref={accountMenuRef} className="relative">
@@ -289,20 +251,6 @@ export default function Navbar({
                   </div>
 
                   <div className="mt-2.5 space-y-1.5">
-                    {onOpenSettings && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setAccountMenuOpen(false);
-                          onOpenSettings();
-                        }}
-                        className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-white/5 hover:text-white"
-                      >
-                        <Settings className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-                        <span>App Settings</span>
-                      </button>
-                    )}
 
                     {isAuthorizedOwner && onOpenStudioManager && (
                       <button
@@ -350,7 +298,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 text-zinc-300 transition-colors duration-150 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 text-zinc-300 transition-colors duration-150 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 lg:hidden"
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
@@ -382,7 +330,7 @@ export default function Navbar({
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="border-t border-white/10 bg-[#0B0C10] px-4 py-4 md:hidden">
+        <div className="border-t border-white/10 bg-[#0B0C10] px-4 py-4 lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile Navigation">
             {navLinks.map((link) => (
               <a
@@ -470,26 +418,6 @@ export default function Navbar({
                 >
                   <Settings className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                   <span>App Settings</span>
-                </button>
-              )}
-
-              {onToggleTheme && (
-                <button
-                  type="button"
-                  onClick={onToggleTheme}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                >
-                  {theme === 'dark' ? (
-                    <>
-                      <Sun className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-                      <span>Switch to Light Theme</span>
-                    </>
-                  ) : (
-                    <>
-                      <Moon className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-                      <span>Switch to Dark Theme</span>
-                    </>
-                  )}
                 </button>
               )}
 
