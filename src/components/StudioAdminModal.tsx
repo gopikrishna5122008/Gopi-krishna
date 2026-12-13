@@ -135,9 +135,14 @@ export default function StudioAdminModal({
   const [formSuccess, setFormSuccess] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [videoPreviewBroken, setVideoPreviewBroken] = useState(false);
 
-  const parsedPreview = parseVideoSource(videoUrl, user?.email || undefined);
-  const resolvedThumbnailPreview = resolveThumbnailUrl(thumbnailUrl, user?.email || undefined);
+  const parsedPreview = parseVideoSource(videoUrl);
+  const resolvedThumbnailPreview = resolveThumbnailUrl(thumbnailUrl);
+
+  useEffect(() => {
+    setVideoPreviewBroken(false);
+  }, [videoUrl]);
 
   const handleGoogleSignIn = async () => {
     setAuthError('');
@@ -571,19 +576,33 @@ export default function StudioAdminModal({
                           Live Source Preview
                         </p>
                         {parsedPreview.kind === 'iframe' ? (
-                          <iframe
-                            src={parsedPreview.embedUrl}
-                            title="Video preview"
-                            className="aspect-video w-full rounded-lg border-0"
-                            allow="autoplay; encrypted-media"
-                            allowFullScreen
-                          />
+                          <div className="space-y-1.5">
+                            <iframe
+                              key={parsedPreview.embedUrl}
+                              src={parsedPreview.embedUrl}
+                              title="Video preview"
+                              className="aspect-video w-full rounded-lg border-0"
+                              allow="autoplay; encrypted-media; picture-in-picture"
+                              allowFullScreen
+                            />
+                            {parsedPreview.provider === 'drive' && (
+                              <p className="px-1 text-[11px] text-zinc-400">
+                                Note: Set Google Drive sharing to &ldquo;Anyone with the link&rdquo; so visitors can play this preview directly.
+                              </p>
+                            )}
+                          </div>
+                        ) : parsedPreview.kind === 'external' || videoPreviewBroken ? (
+                          <div className="rounded-lg border border-amber-400/25 bg-[#12141B] p-3 text-xs text-amber-200">
+                            Inline preview cannot play this URL directly in browser. Visitors will still be able to open the link directly.
+                          </div>
                         ) : (
                           <video
+                            key={parsedPreview.src}
                             src={parsedPreview.src}
                             controls
                             muted
                             playsInline
+                            onError={() => setVideoPreviewBroken(true)}
                             className="aspect-video w-full rounded-lg object-contain"
                           />
                         )}

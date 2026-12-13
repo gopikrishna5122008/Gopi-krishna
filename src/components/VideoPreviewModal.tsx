@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Film,
   LogIn,
   MessageCircle,
   Volume2,
@@ -13,7 +14,7 @@ import {
 import type { User } from 'firebase/auth';
 import type { PortfolioItem } from '../data/portfolio';
 import { getWhatsAppLink } from '../data/siteConfig';
-import { parseVideoSource, resolveSampleWatchUrl } from '../utils/videoUrl';
+import { parseVideoSource, resolveSampleWatchUrl, resolveThumbnailUrl } from '../utils/videoUrl';
 
 interface VideoPreviewModalProps {
   item: PortfolioItem | null;
@@ -35,6 +36,7 @@ export default function VideoPreviewModal({
   onClose,
 }: VideoPreviewModalProps) {
   const modalVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoError, setVideoError] = useState(false);
 
   const currentIndex = item ? items.findIndex((entry) => entry.id === item.id) : -1;
   const canNavigate = items.length > 1 && currentIndex !== -1 && Boolean(onSelectProject);
@@ -75,6 +77,7 @@ export default function VideoPreviewModal({
   });
 
   useEffect(() => {
+    setVideoError(false);
     const vid = modalVideoRef.current;
     if (!item || !vid) return;
     vid.muted = false;
@@ -84,7 +87,8 @@ export default function VideoPreviewModal({
     });
   }, [item]);
 
-  const parsedSource = item ? parseVideoSource(item.videoUrl, userEmail) : null;
+  const parsedSource = item ? parseVideoSource(item.videoUrl) : null;
+  const resolvedThumbnail = item ? resolveThumbnailUrl(item.thumbnailUrl) : '';
   const watchHref = item
     ? resolveSampleWatchUrl(item.externalUrl?.trim() || item.videoUrl, userEmail)
     : '';
@@ -183,30 +187,77 @@ export default function VideoPreviewModal({
                 >
                   {parsedSource?.kind === 'iframe' ? (
                     <iframe
-                      key={item.id}
+                      key={`${item.id}-${parsedSource.embedUrl}`}
                       src={parsedSource.embedUrl}
                       title={`${item.title} player`}
                       className="h-full w-full border-0"
-                      allow="autoplay; encrypted-media"
+                      allow="autoplay; encrypted-media; picture-in-picture"
                       allowFullScreen
                     />
+                  ) : parsedSource?.kind === 'external' || videoError ? (
+                    <div className="relative flex h-full w-full flex-col items-center justify-center bg-[#0A0B0F] p-6 text-center">
+                      {resolvedThumbnail && (
+                        <img
+                          src={resolvedThumbnail}
+                          alt=""
+                          aria-hidden="true"
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 h-full w-full object-cover opacity-25"
+                        />
+                      )}
+                      <div className="relative z-10 flex flex-col items-center">
+                        <Film className="h-9 w-9 text-amber-400" aria-hidden="true" />
+                        <p className="mt-3 font-display text-sm font-semibold text-white">
+                          Inline preview unavailable for this source
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-400">
+                          Open the sample directly to play it in full quality.
+                        </p>
+                        <a
+                          href={watchHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
+                        >
+                          <span>{item.linkLabel || 'Open Sample Video'}</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
                   ) : (
                     <video
                       ref={modalVideoRef}
-                      key={item.id}
+                      key={`${item.id}-${parsedSource?.src || item.videoUrl}`}
                       src={parsedSource?.src || item.videoUrl}
+                      poster={resolvedThumbnail || undefined}
                       controls
                       autoPlay
                       muted={false}
                       playsInline
+                      onError={() => setVideoError(true)}
                       className="h-full w-full object-contain"
                     />
                   )}
                 </div>
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                  <Volume2 className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                  <span>Playing with sound · Use player controls to adjust volume</span>
-                </p>
+                {parsedSource?.kind === 'iframe' && parsedSource.provider === 'drive' ? (
+                  <p className="mt-3 text-center text-xs text-zinc-400">
+                    Drive preview not loading? Ensure sharing is &ldquo;Anyone with link&rdquo; or{' '}
+                    <a
+                      href={watchHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-amber-400 underline underline-offset-2 hover:text-amber-300"
+                    >
+                      open directly in Drive
+                    </a>
+                    .
+                  </p>
+                ) : (
+                  <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                    <Volume2 className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                    <span>Playing with sound · Use player controls to adjust volume</span>
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col justify-between p-5 sm:p-6 lg:col-span-6">

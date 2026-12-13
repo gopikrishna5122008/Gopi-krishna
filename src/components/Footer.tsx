@@ -1,15 +1,17 @@
-import { Github, Instagram, Linkedin, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Github, Instagram, Linkedin, Mail, MessageCircle, Phone, Settings } from 'lucide-react';
 import { getWhatsAppLink, siteConfig } from '../data/siteConfig';
 import PWAInstallButton from './PWAInstallButton';
 
 interface FooterProps {
   onReplayIntro?: () => void;
+  onOpenSettings?: () => void;
   isAuthorizedOwner?: boolean;
   onOpenStudioManager?: () => void;
 }
 
 export default function Footer({
   onReplayIntro,
+  onOpenSettings,
   isAuthorizedOwner = false,
   onOpenStudioManager,
 }: FooterProps) {
@@ -53,6 +55,17 @@ export default function Footer({
             <a href="#reviews" className="transition-colors hover:text-white">
               Reviews
             </a>
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                aria-label="Settings"
+                title="Settings"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-amber-400 transition-colors hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </nav>
 
           <div className="flex flex-wrap items-center gap-2.5">

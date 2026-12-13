@@ -92,7 +92,7 @@ export default function App() {
             user={!isStandalone ? user : null}
             authReady={authReady}
             isAuthorizedOwner={isAuthorized}
-            onOpenSettings={isStandalone ? () => setSettingsModalOpen(true) : undefined}
+            onOpenSettings={() => setSettingsModalOpen(true)}
             onSignIn={!isStandalone ? signInOwner : undefined}
             onSignOut={!isStandalone ? signOutOwner : undefined}
             onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
@@ -125,6 +125,7 @@ export default function App() {
           </main>
           <Footer
             onReplayIntro={() => setShowIntro(true)}
+            onOpenSettings={() => setSettingsModalOpen(true)}
             isAuthorizedOwner={isAuthorized}
             onOpenStudioManager={isAuthorized ? openAddSampleModal : undefined}
           />
@@ -137,18 +138,16 @@ export default function App() {
             onSelectProject={setActiveProject}
             onClose={() => setActiveProject(null)}
           />
-          {isStandalone && (
-            <SettingsModal
-              isOpen={settingsModalOpen}
-              onClose={() => setSettingsModalOpen(false)}
-              theme={theme}
-              onChangeTheme={setTheme}
-              user={user}
-              authReady={authReady}
-              onSignIn={signInOwner}
-              onSignOut={signOutOwner}
-            />
-          )}
+          <SettingsModal
+            isOpen={settingsModalOpen}
+            onClose={() => setSettingsModalOpen(false)}
+            theme={theme}
+            onChangeTheme={setTheme}
+            user={user}
+            authReady={authReady}
+            onSignIn={signInOwner}
+            onSignOut={signOutOwner}
+          />
           {isAuthorized && (
             <StudioAdminModal
               isOpen={studioModalOpen}

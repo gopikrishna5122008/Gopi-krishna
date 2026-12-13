@@ -125,7 +125,7 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070709]/95">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-5 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
@@ -152,7 +152,7 @@ export default function Navbar({
         </a>
 
         {/* Zone 2: Concise Single-Line Menu Bar */}
-        <nav className="hidden items-center gap-4 lg:flex xl:gap-6" aria-label="Primary Navigation">
+        <nav className="hidden items-center gap-3 lg:flex xl:gap-5" aria-label="Primary Navigation">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -171,14 +171,11 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              aria-label="Settings"
+              title="Settings"
+              className="group relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-amber-400 transition-colors duration-150 hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              <Settings className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-              <span>Settings</span>
-              <span
-                className="pointer-events-none absolute right-0 -bottom-0.5 left-0 h-px origin-left scale-x-0 bg-amber-400 transition-transform duration-200 group-hover:scale-x-100"
-                aria-hidden="true"
-              />
+              <Settings className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 
@@ -290,8 +287,20 @@ export default function Navbar({
           )}
         </nav>
 
-        {/* Zone 3: Primary Action & Mobile Menu Trigger */}
+        {/* Zone 3: Visible Settings (<lg), Primary Action & Mobile Menu Trigger */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Settings"
+              title="Settings"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-amber-400 transition-colors duration-150 hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 lg:hidden"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+
           <motion.a
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
@@ -415,20 +424,6 @@ export default function Navbar({
               {authError && <p className="px-1 text-xs text-amber-300">{authError}</p>}
 
               <PWAInstallButton variant="menu" onAfterAction={() => setMobileOpen(false)} />
-
-              {onOpenSettings && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    onOpenSettings();
-                  }}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:border-amber-400/50 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                >
-                  <Settings className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-                  <span>Settings</span>
-                </button>
-              )}
 
               {isAuthorizedOwner && onOpenStudioManager && (
                 <button

@@ -170,7 +170,7 @@ export default function SettingsModal({
                     id="app-settings-title"
                     className="font-display text-lg font-bold text-white sm:text-xl"
                   >
-                    App Settings
+                    Settings
                   </h2>
                 </div>
               </div>
@@ -308,8 +308,7 @@ export default function SettingsModal({
                 {notificationsDenied && (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
                     <span>
-                      Enable notifications for this app in your browser or device settings, then
-                      refresh.
+                      Enable notifications in your browser or device settings, then refresh.
                     </span>
                     <button
                       type="button"

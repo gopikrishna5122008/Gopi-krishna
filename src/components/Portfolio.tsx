@@ -120,15 +120,17 @@ function CollageVideoTile({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [thumbError, setThumbError] = useState(false);
+  const [videoError, setVideoError] = useState(false);
 
   const sampleHref = resolveSampleWatchUrl(item.externalUrl?.trim() || item.videoUrl, userEmail);
   const linkText = item.linkLabel || (item.externalUrl ? 'Watch reel link' : 'Direct video link');
-  const parsedSource = parseVideoSource(item.videoUrl, userEmail);
-  const resolvedThumbnail = resolveThumbnailUrl(item.thumbnailUrl, userEmail);
+  const parsedSource = parseVideoSource(item.videoUrl);
+  const resolvedThumbnail = resolveThumbnailUrl(item.thumbnailUrl);
 
   useEffect(() => {
     setThumbError(false);
-  }, [resolvedThumbnail]);
+    setVideoError(false);
+  }, [resolvedThumbnail, item.videoUrl]);
 
   // Lazy-load video metadata only when scrolled near viewport (prevents Android 12 decoder overload)
   useEffect(() => {
@@ -298,10 +300,26 @@ function CollageVideoTile({
               src={parsedSource.embedUrl}
               title={`${item.title} embedded player`}
               className="h-full w-full border-0"
-              allow="autoplay; encrypted-media"
+              allow="autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
             />
           ) : resolvedThumbnail && !thumbError ? (
+            <img
+              src={resolvedThumbnail}
+              alt={item.title}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              onError={() => setThumbError(true)}
+              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div
+              className="h-full w-full bg-gradient-to-br from-[#161822] via-[#0B0C11] to-[#070709]"
+              aria-hidden="true"
+            />
+          )
+        ) : parsedSource.kind === 'external' || videoError ? (
+          resolvedThumbnail && !thumbError ? (
             <img
               src={resolvedThumbnail}
               alt={item.title}
@@ -327,6 +345,7 @@ function CollageVideoTile({
               playsInline
               preload={isActive ? 'auto' : isNearViewport ? 'metadata' : 'none'}
               onLoadedMetadata={handleLoadedMetadata}
+              onError={() => setVideoError(true)}
               onTimeUpdate={() => {
                 const vid = videoRef.current;
                 if (!vid || !isActive) return;
@@ -373,7 +392,11 @@ function CollageVideoTile({
         {!isActive ? (
           <button
             type="button"
-            onClick={handleActivateWithSound}
+            onClick={
+              parsedSource.kind === 'external' || videoError
+                ? () => onOpenModal(item)
+                : handleActivateWithSound
+            }
             aria-label={`Play ${item.title} with sound`}
             className="absolute inset-0 z-10 flex flex-col justify-between p-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
           >
@@ -401,7 +424,7 @@ function CollageVideoTile({
               </span>
             </div>
           </button>
-        ) : parsedSource.kind === 'native' ? (
+        ) : parsedSource.kind === 'native' && !videoError ? (
           <button
             type="button"
             onClick={handleTogglePlayPause}
@@ -428,7 +451,7 @@ function CollageVideoTile({
         </button>
 
         {/* Compact Active Sound & Scrubber Bar */}
-        {isActive && parsedSource.kind === 'native' && (
+        {isActive && parsedSource.kind === 'native' && !videoError && (
           <div
             onClick={(e) => e.stopPropagation()}
             className="absolute right-0 bottom-0 left-0 z-20 bg-gradient-to-t from-black/95 via-black/85 to-transparent px-2.5 pt-6 pb-2.5"
